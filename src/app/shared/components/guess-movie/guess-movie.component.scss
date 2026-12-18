@@ -176,34 +176,6 @@
   flex-wrap: wrap;
 }
 
-.loading-card {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  min-height: 280px;
-
-  .loading-spinner {
-    width: 32px;
-    height: 32px;
-    border: 2.5px solid var(--border-strong);
-    border-top-color: var(--text-primary);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-
-  .loading-title {
-    margin: 0;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  .loading-sub {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
-}
-
 .confidence-inline {
   display: flex;
   align-items: center;

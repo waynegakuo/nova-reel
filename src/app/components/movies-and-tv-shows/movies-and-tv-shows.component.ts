@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 
 import { MediaGridComponent } from '../../shared/components/media-grid/media-grid.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { PaginationControlsComponent } from '../../shared/components/pagination-controls/pagination-controls.component';
 import { CategorySelectorComponent, CategoryItem } from '../../shared/components/category-selector/category-selector.component';
 import { Movie, TvShow } from '../../models/media.model';
@@ -10,6 +11,7 @@ import { Analytics, logEvent } from '@angular/fire/analytics';
   selector: 'app-movies-and-tv-shows',
   imports: [
     MediaGridComponent,
+    MediaGridSkeletonComponent,
     PaginationControlsComponent,
     CategorySelectorComponent
 ],

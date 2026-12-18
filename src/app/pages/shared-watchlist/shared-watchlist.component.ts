@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
 import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { Movie, TvShow } from '../../models/media.model';
 
@@ -33,7 +34,7 @@ interface SharedWatchlistItem {
 @Component({
   selector: 'app-shared-watchlist',
   standalone: true,
-  imports: [MediaCardComponent, IconComponent],
+  imports: [MediaCardComponent, MediaGridSkeletonComponent, IconComponent],
   templateUrl: './shared-watchlist.component.html',
   styleUrl: './shared-watchlist.component.scss'
 })

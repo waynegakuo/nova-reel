@@ -18,6 +18,19 @@
 
       <div class="hero-scrim"></div>
       <div class="container hero-inner">
+        @if (!displayedHero()) {
+          <div class="hero-copy hero-copy-skeleton" role="status" aria-busy="true">
+            <span class="sr-only">Loading featured title</span>
+            <div class="skeleton hero-sk skeleton-pill" style="width: 170px; height: 18px;" aria-hidden="true"></div>
+            <div class="skeleton hero-sk skeleton-title" style="width: 78%; height: 46px;" aria-hidden="true"></div>
+            <div class="skeleton hero-sk skeleton-line" style="width: 92%;" aria-hidden="true"></div>
+            <div class="skeleton hero-sk skeleton-line" style="width: 68%;" aria-hidden="true"></div>
+            <div class="hero-actions" aria-hidden="true">
+              <div class="skeleton hero-sk skeleton-pill" style="width: 152px; height: 40px;"></div>
+              <div class="skeleton hero-sk skeleton-pill" style="width: 112px; height: 40px;"></div>
+            </div>
+          </div>
+        }
         @for (entry of displayedHero() ? [displayedHero()!] : []; track entry.item.id + '-' + entry.type) {
           @let hero = entry.item;
           <div class="hero-copy">
@@ -103,9 +116,9 @@
     <!-- Search Results -->
     @if (showSearchResults()) {
       @if (isSearching() && searchResults().length === 0) {
-        <div class="loading-container">
-          <div class="loading-spinner"></div>
-          <p>{{ loadingMessagesService.getSearchingMessage() }}</p>
+        <div class="search-skeleton-shell" role="status" aria-busy="true">
+          <div class="skeleton skeleton-title" style="width: 240px; height: 22px; margin-bottom: 1.25rem;" aria-hidden="true"></div>
+          <app-media-grid-skeleton [count]="6" ariaLabel="Searching titles"></app-media-grid-skeleton>
         </div>
       } @else {
         <app-search-results
@@ -121,29 +134,10 @@
       }
     }
 
-    <!-- Dynamic Tab Content -->
+    <!-- Dynamic Tab Content (each child renders its own geometry-matched skeleton while loading) -->
     @if (!showSearchResults()) {
       <div class="dynamic-content">
-        @if (isLoading()) {
-          <div class="loading-container">
-            <div class="loading-spinner"></div>
-            <p>{{ loadingMessagesService.getLoadingMessage() }}</p>
-          </div>
-        }
-
-        @if (error()) {
-          <div class="error-container">
-            <p>{{ error() }}</p>
-            <button
-              type="button"
-              class="btn btn-primary"
-              (click)="activeTab() === 'Movies' ? loadMovies('popular') : loadTVShows('popular')">
-              Try Again
-            </button>
-          </div>
-        }
-
-        @if ((activeTab() === 'Movies' || activeTab() === 'TV Shows') && !isLoading() && !error()) {
+        @if (activeTab() === 'Movies' || activeTab() === 'TV Shows') {
           <app-movies-and-tv-shows
             [activeTab]="activeTab()"
             [movies]="movies()"
@@ -165,7 +159,7 @@
           </app-movies-and-tv-shows>
         }
 
-        @if (activeTab() === 'Favorites' && !isLoading() && !error()) {
+        @if (activeTab() === 'Favorites') {
           <app-favorites
             [favorites]="favorites()"
             [isLoading]="isLoading()"
@@ -175,7 +169,7 @@
           </app-favorites>
         }
 
-        @if (activeTab() === 'Smart Recommendations' && !isLoading() && !error()) {
+        @if (activeTab() === 'Smart Recommendations') {
           <app-smart-recommendations
             [smartRecommendations]="smartRecommendations()"
             [smartRecommendationReasoning]="smartRecommendationReasoning()"
@@ -197,7 +191,7 @@
           </app-smart-recommendations>
         }
 
-        @if (activeTab() === 'For You' && !isLoading() && !error()) {
+        @if (activeTab() === 'For You') {
           <app-for-you
             [forYouRecommendations]="forYouRecommendations()"
             [forYouRecommendationReasoning]="forYouRecommendationReasoning()"
@@ -209,7 +203,7 @@
           </app-for-you>
         }
 
-        @if (activeTab() === 'Guess the Movie' && !isLoading() && !error()) {
+        @if (activeTab() === 'Guess the Movie') {
           <app-guess-the-movie
             [isLoading]="isLoading()"
             [error]="error()">

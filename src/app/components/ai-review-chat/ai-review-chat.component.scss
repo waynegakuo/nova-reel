@@ -183,19 +183,15 @@
 
   &.loading {
     display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 0.85rem 1rem;
+    flex-direction: column;
+    gap: 0.45rem;
+    width: 240px;
+    padding: 0.85rem 0.95rem;
 
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background-color: var(--text-secondary);
-      animation: qaPulse 1.2s infinite ease-in-out;
-
-      &:nth-child(2) { animation-delay: 0.15s; }
-      &:nth-child(3) { animation-delay: 0.3s; }
+    .qa-loading-caption {
+      font-size: 0.74rem;
+      color: var(--text-tertiary);
+      margin-bottom: 0.1rem;
     }
   }
 }
@@ -267,9 +263,4 @@
     opacity: 0.38;
     cursor: not-allowed;
   }
-}
-
-@keyframes qaPulse {
-  0%, 80%, 100% { opacity: 0.3; }
-  40% { opacity: 1; }
 }

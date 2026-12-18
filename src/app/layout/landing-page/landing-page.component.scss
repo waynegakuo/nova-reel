@@ -237,6 +237,17 @@
   min-height: 320px;
 }
 
+.hero-sk {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.search-skeleton-shell {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-lg);
+}
+
 .trailer-modal-backdrop {
   position: fixed;
   inset: 0;

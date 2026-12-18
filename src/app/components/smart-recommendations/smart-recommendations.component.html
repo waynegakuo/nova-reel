@@ -1,67 +1,67 @@
-@if (isLoading) {
-  <div class="loading-container">
-    <div class="loading-spinner"></div>
-    <p>Finding tailored recommendations...</p>
-  </div>
-}
-
-@if (error) {
-  <div class="error-container">
-    <p>{{ error }}</p>
-  </div>
-}
-
-@if (!isLoading && !error) {
-  <div class="smart-recs-section">
-    <div class="section-header">
-      <div>
-        <h2>Smart Recommendations</h2>
-        <p class="section-sub">Describe a mood, theme, or favorite title to find tailored picks.</p>
-      </div>
-      @if (recommendationHistory.length > 0 && !smartRecommendations.length) {
-        <button type="button" class="btn btn-secondary btn-small" (click)="onToggleHistory()">
-          <app-icon name="history" [size]="15"></app-icon>
-          <span>{{ showHistory ? 'Hide History' : 'History (' + recommendationHistory.length + ')' }}</span>
-        </button>
-      }
+<div class="smart-recs-section">
+  <div class="section-header">
+    <div>
+      <h2>Smart Recommendations</h2>
+      <p class="section-sub">Describe a mood, theme, or favorite title to find tailored picks.</p>
     </div>
+    @if (recommendationHistory.length > 0 && !smartRecommendations.length && !isLoading) {
+      <button type="button" class="btn btn-secondary btn-small" (click)="onToggleHistory()">
+        <app-icon name="history" [size]="15"></app-icon>
+        <span>{{ showHistory ? 'Hide History' : 'History (' + recommendationHistory.length + ')' }}</span>
+      </button>
+    }
+  </div>
 
-    <!-- Query Composer Card -->
-    <div class="composer-card">
-      <textarea
-        class="query-textarea"
-        placeholder="Describe what you're in the mood for, e.g. 'Slow-burn detective thrillers with great twists'..."
-        rows="3"
-        [value]="naturalLanguageQuery"
-        (input)="onQueryInput($event)"
-      ></textarea>
+  <!-- Query Composer Card stays mounted during loading for zero layout shift -->
+  <div class="composer-card">
+    <textarea
+      class="query-textarea"
+      placeholder="Describe what you're in the mood for, e.g. 'Slow-burn detective thrillers with great twists'..."
+      rows="3"
+      [value]="naturalLanguageQuery"
+      [disabled]="isLoading"
+      (input)="onQueryInput($event)"
+    ></textarea>
 
-      <div class="composer-footer">
-        <div class="example-chips">
-          @for (prompt of examplePrompts; track prompt) {
-            <button type="button" class="chip-btn" (click)="applyExamplePrompt(prompt)">
-              {{ prompt }}
-            </button>
-          }
-        </div>
-        <div class="composer-actions">
-          @if (naturalLanguageQuery) {
-            <button type="button" class="btn btn-ghost btn-small" (click)="onClearQuery()">
-              Clear
-            </button>
-          }
-          <button
-            type="button"
-            class="btn btn-primary btn-small"
-            (click)="onGetRecommendations()"
-            [disabled]="!naturalLanguageQuery.trim()">
-            <app-icon name="search" [size]="15"></app-icon>
-            <span>Find Picks</span>
+    <div class="composer-footer">
+      <div class="example-chips">
+        @for (prompt of examplePrompts; track prompt) {
+          <button type="button" class="chip-btn" [disabled]="isLoading" (click)="applyExamplePrompt(prompt)">
+            {{ prompt }}
           </button>
-        </div>
+        }
+      </div>
+      <div class="composer-actions">
+        @if (naturalLanguageQuery && !isLoading) {
+          <button type="button" class="btn btn-ghost btn-small" (click)="onClearQuery()">
+            Clear
+          </button>
+        }
+        <button
+          type="button"
+          class="btn btn-primary btn-small"
+          (click)="onGetRecommendations()"
+          [disabled]="isLoading || !naturalLanguageQuery.trim()">
+          <app-icon name="search" [size]="15"></app-icon>
+          <span>{{ isLoading ? 'Finding Picks...' : 'Find Picks' }}</span>
+        </button>
       </div>
     </div>
+  </div>
 
+  @if (isLoading) {
+    <p class="skeleton-status-caption" role="status">Finding tailored picks for your request...</p>
+    <div class="reasoning-skeleton" aria-hidden="true">
+      <div class="skeleton skeleton-line" style="width: 210px;"></div>
+      <div class="skeleton skeleton-line" style="width: 94%;"></div>
+      <div class="skeleton skeleton-line" style="width: 72%;"></div>
+    </div>
+    <app-media-grid-skeleton [count]="5" ariaLabel="Loading smart recommendations"></app-media-grid-skeleton>
+  } @else if (error) {
+    <div class="error-container">
+      <p>{{ error }}</p>
+    </div>
+  } @else {
     <!-- Recent History Panel -->
     @if (recommendationHistory.length > 0 && !smartRecommendations.length && showHistory) {
       <div class="history-panel">
@@ -243,5 +243,5 @@
         <p>Use the box above or tap one of the example prompts to get curated picks.</p>
       </div>
     }
-  </div>
-}
+  }
+</div>

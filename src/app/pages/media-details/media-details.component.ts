@@ -5,6 +5,7 @@ import { MediaService } from '../../services/media/media.service';
 import { TriviaService } from '../../services/trivia/trivia.service';
 import { AiReviewChatComponent } from '../../components/ai-review-chat/ai-review-chat.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { MovieDetails, TvShowDetails, ProductionCompany, Network, Crew, Video, PersonDetails } from '../../models/media-details.model';
 import { WatchProvidersResponse } from '../../models/watch-providers.model';
 import { TriviaGameRequest } from '../../models/trivia.model';
@@ -18,7 +19,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-media-details',
   standalone: true,
-  imports: [CommonModule, AiReviewChatComponent, IconComponent],
+  imports: [CommonModule, AiReviewChatComponent, IconComponent, MediaGridSkeletonComponent],
   templateUrl: './media-details.component.html',
   styleUrl: './media-details.component.scss'
 })

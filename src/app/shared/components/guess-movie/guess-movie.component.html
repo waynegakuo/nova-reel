@@ -13,7 +13,7 @@
     </div>
   }
 
-  <div class="workspace-grid" [class.has-result]="guessResult() && !isLoading()">
+  <div class="workspace-grid" [class.has-result]="isLoading() || guessResult()">
     <!-- Left Card: Upload / Preview -->
     <div class="studio-card">
       <div class="card-header">
@@ -75,12 +75,35 @@
       </div>
     </div>
 
-    <!-- Right Card: Loading or Result -->
+    <!-- Right Card: Ghost Dossier Skeleton while Analyzing -->
     @if (isLoading()) {
-      <div class="studio-card loading-card">
-        <div class="loading-spinner"></div>
-        <p class="loading-title">{{ loadingMessagesService.getLoadingMessage() }}</p>
-        <p class="loading-sub">Analyzing visual details from your screenshot...</p>
+      <div class="studio-card result-panel" role="status" aria-busy="true">
+        <div class="card-header">
+          <p class="skeleton-status-caption">Analyzing screenshot...</p>
+          <div class="skeleton skeleton-pill" style="width: 120px; height: 14px;" aria-hidden="true"></div>
+        </div>
+
+        <div class="match-card" aria-hidden="true">
+          <div class="skeleton match-poster"></div>
+          <div class="match-info" style="flex: 1;">
+            <div class="skeleton skeleton-title" style="width: 68%; height: 22px;"></div>
+            <div class="match-tags">
+              <div class="skeleton skeleton-pill" style="width: 60px; height: 22px;"></div>
+              <div class="skeleton skeleton-pill" style="width: 48px; height: 22px;"></div>
+            </div>
+            <div class="skeleton skeleton-line" style="width: 100%;"></div>
+            <div class="skeleton skeleton-line" style="width: 92%;"></div>
+            <div class="skeleton skeleton-line" style="width: 70%;"></div>
+          </div>
+        </div>
+
+        <div class="alternatives-block" aria-hidden="true">
+          <div class="skeleton skeleton-line" style="width: 120px; height: 12px;"></div>
+          <div class="alternatives-list">
+            <div class="skeleton" style="height: 38px; width: 100%;"></div>
+            <div class="skeleton" style="height: 38px; width: 100%;"></div>
+          </div>
+        </div>
       </div>
     }
 

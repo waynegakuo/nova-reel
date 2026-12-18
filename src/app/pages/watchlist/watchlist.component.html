@@ -11,10 +11,14 @@
       <p>Sign in with your Google account to save and manage your personal watchlist.</p>
     </div>
   } @else if (isLoading) {
-    <div class="loading-container">
-      <div class="loading-spinner"></div>
-      <p>Loading your watchlist...</p>
+    <div class="watchlist-header" aria-hidden="true">
+      <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="skeleton skeleton-title" style="width: 200px; height: 32px;"></div>
+        <div class="skeleton skeleton-line" style="width: 160px;"></div>
+      </div>
+      <div class="skeleton skeleton-pill" style="width: 148px; height: 40px;"></div>
     </div>
+    <app-media-grid-skeleton [count]="8" ariaLabel="Loading your watchlist"></app-media-grid-skeleton>
   } @else {
     @if (watchlist$ | async; as watchlist) {
       <div class="watchlist-header">

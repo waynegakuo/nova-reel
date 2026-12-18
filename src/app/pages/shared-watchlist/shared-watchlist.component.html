@@ -11,10 +11,7 @@
   </div>
 
   @if (isLoading) {
-    <div class="loading-container">
-      <div class="loading-spinner"></div>
-      <p>Loading shared watchlist...</p>
-    </div>
+    <app-media-grid-skeleton [count]="8" ariaLabel="Loading shared watchlist"></app-media-grid-skeleton>
   } @else if (hasError) {
     <div class="error-container">
       <app-icon name="alert-circle" [size]="32"></app-icon>

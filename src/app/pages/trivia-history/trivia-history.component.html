@@ -5,9 +5,30 @@
   </div>
 
   @if (isLoading()) {
-    <div class="loading-container">
-      <div class="loading-spinner"></div>
-      <p>Loading your trivia history...</p>
+    <div role="status" aria-busy="true">
+      <span class="sr-only">Loading your trivia history</span>
+      <div class="history-stats" aria-hidden="true">
+        <div class="skeleton" style="height: 88px; border-radius: var(--radius-lg);"></div>
+        <div class="skeleton" style="height: 88px; border-radius: var(--radius-lg);"></div>
+        <div class="skeleton" style="height: 88px; border-radius: var(--radius-lg);"></div>
+      </div>
+      <div class="history-list" aria-hidden="true">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="session-card">
+            <div class="session-summary">
+              <div class="skeleton session-poster"></div>
+              <div class="session-main">
+                <div class="skeleton skeleton-title" style="width: 48%; height: 20px;"></div>
+                <div class="skeleton skeleton-line" style="width: 68%;"></div>
+              </div>
+              <div class="session-right">
+                <div class="skeleton skeleton-circle" style="width: 52px; height: 52px;"></div>
+                <div class="skeleton skeleton-pill" style="width: 82px; height: 34px;"></div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
     </div>
   }
 

@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { TruncatedTextComponent } from '../../shared/components/truncated-text/truncated-text.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { AiRecommendation } from '../../models/ai-recommendations.model';
@@ -12,7 +13,7 @@ import { MovieDetails, TvShowDetails } from '../../models/media-details.model';
 @Component({
   selector: 'app-smart-recommendations',
   standalone: true,
-  imports: [MediaCardComponent, TruncatedTextComponent, IconComponent],
+  imports: [MediaCardComponent, MediaGridSkeletonComponent, TruncatedTextComponent, IconComponent],
   templateUrl: './smart-recommendations.component.html',
   styleUrl: './smart-recommendations.component.scss'
 })

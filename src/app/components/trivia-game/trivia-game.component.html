@@ -1,8 +1,24 @@
 <div class="trivia-page">
   @if (isLoading()) {
-    <div class="loading-container">
-      <div class="loading-spinner"></div>
-      <p>Preparing your trivia questions...</p>
+    <div class="setup-card" role="status" aria-busy="true">
+      <p class="skeleton-status-caption">Generating trivia questions...</p>
+      <div class="setup-media" aria-hidden="true">
+        <div class="skeleton setup-poster"></div>
+        <div class="setup-details" style="display: flex; flex-direction: column; gap: 0.7rem;">
+          <div class="skeleton skeleton-pill" style="width: 110px; height: 24px;"></div>
+          <div class="skeleton skeleton-title" style="width: 72%; height: 32px;"></div>
+          <div class="skeleton skeleton-line" style="width: 42%;"></div>
+        </div>
+      </div>
+      <div class="setup-stats" aria-hidden="true">
+        <div class="skeleton" style="height: 82px;"></div>
+        <div class="skeleton" style="height: 82px;"></div>
+        <div class="skeleton" style="height: 82px;"></div>
+      </div>
+      <div class="setup-actions" aria-hidden="true">
+        <div class="skeleton skeleton-pill" style="width: 150px; height: 46px;"></div>
+        <div class="skeleton skeleton-pill" style="width: 108px; height: 46px;"></div>
+      </div>
     </div>
   }
 

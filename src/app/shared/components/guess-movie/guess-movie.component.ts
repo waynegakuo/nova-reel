@@ -2,7 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { LoadingMessagesService } from '../../../services/loading-messages/loading-messages.service';
 import { MediaService } from '../../../services/media/media.service';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { IconComponent } from '../icon/icon.component';
@@ -16,7 +15,6 @@ import { IconComponent } from '../icon/icon.component';
 })
 export class GuessMovieComponent {
   private http = inject(HttpClient);
-  public loadingMessagesService = inject(LoadingMessagesService);
   private mediaService = inject(MediaService);
   private analytics = inject(Analytics);
 

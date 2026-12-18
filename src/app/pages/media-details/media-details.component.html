@@ -6,9 +6,54 @@
   }
 
   @if (isLoading()) {
-    <div class="loading-container details-state">
-      <div class="loading-spinner"></div>
-      <p>Loading title details...</p>
+    <div class="media-details" role="status" aria-busy="true">
+      <span class="sr-only">Loading title details</span>
+      <div class="details-hero" aria-hidden="true">
+        <div class="details-hero-scrim"></div>
+        <div class="container details-hero-inner">
+          <div class="hero-layout">
+            <div class="hero-poster">
+              <div class="skeleton" style="width: 100%; aspect-ratio: 2 / 3; background-color: rgba(255,255,255,0.08);"></div>
+            </div>
+            <div class="hero-info">
+              <div class="skeleton skeleton-title" style="width: 62%; height: 40px; background-color: rgba(255,255,255,0.1);"></div>
+              <div class="skeleton skeleton-line" style="width: 44%; background-color: rgba(255,255,255,0.08);"></div>
+              <div class="meta-row">
+                <div class="skeleton skeleton-pill" style="width: 72px; height: 22px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 64px; height: 22px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 96px; height: 22px; background-color: rgba(255,255,255,0.08);"></div>
+              </div>
+              <div class="genres-row">
+                <div class="skeleton skeleton-pill" style="width: 70px; height: 26px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 82px; height: 26px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 76px; height: 26px; background-color: rgba(255,255,255,0.08);"></div>
+              </div>
+              <div class="hero-actions">
+                <div class="skeleton skeleton-pill" style="width: 146px; height: 40px; background-color: rgba(255,255,255,0.12);"></div>
+                <div class="skeleton skeleton-pill" style="width: 112px; height: 40px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 118px; height: 40px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 142px; height: 40px; background-color: rgba(255,255,255,0.08);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container details-body" aria-hidden="true">
+        <section class="section-heading-global" style="display: flex; flex-direction: column; gap: 0.65rem;">
+          <div class="skeleton skeleton-title" style="width: 140px; height: 24px;"></div>
+          <div class="skeleton skeleton-line" style="width: 100%; max-width: 760px;"></div>
+          <div class="skeleton skeleton-line" style="width: 88%; max-width: 700px;"></div>
+          <div class="skeleton skeleton-line" style="width: 64%; max-width: 520px;"></div>
+        </section>
+
+        <div class="skeleton" style="height: 116px; border-radius: var(--radius-lg); margin: 1.5rem 0;"></div>
+
+        <section class="section-heading-global">
+          <div class="skeleton skeleton-title" style="width: 130px; height: 24px; margin-bottom: 1rem;"></div>
+          <app-media-grid-skeleton [count]="6" ariaLabel="Loading cast"></app-media-grid-skeleton>
+        </section>
+      </div>
     </div>
   }
 
@@ -698,9 +743,26 @@
 
         <div class="cast-modal-scroll">
           @if (isLoadingPerson()) {
-            <div class="loading-container">
-              <div class="loading-spinner"></div>
-              <p>Loading cast details...</p>
+            <div role="status" aria-busy="true" style="display: flex; flex-direction: column; gap: 1.25rem;">
+              <span class="sr-only">Loading cast details</span>
+              <div class="cast-modal-head" aria-hidden="true">
+                <div class="skeleton" style="width: 108px; aspect-ratio: 2 / 3; flex-shrink: 0;"></div>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 0.6rem;">
+                  <div class="skeleton skeleton-title" style="width: 55%; height: 26px;"></div>
+                  <div class="skeleton skeleton-line" style="width: 72%;"></div>
+                  <div class="skeleton skeleton-pill" style="width: 88px; height: 24px;"></div>
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;" aria-hidden="true">
+                <div class="skeleton skeleton-line" style="width: 100%;"></div>
+                <div class="skeleton skeleton-line" style="width: 94%;"></div>
+                <div class="skeleton skeleton-line" style="width: 78%;"></div>
+              </div>
+              <div class="credits-grid" aria-hidden="true">
+                @for (i of [1, 2, 3, 4]; track i) {
+                  <div class="skeleton" style="width: 100%; aspect-ratio: 2 / 3;"></div>
+                }
+              </div>
             </div>
           } @else if (selectedPerson()) {
             <div class="cast-modal-head">

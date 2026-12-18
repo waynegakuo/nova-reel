@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, inject, OnInit, OnDestroy } fro
 import { Subject, takeUntil } from 'rxjs';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { TruncatedTextComponent } from '../../shared/components/truncated-text/truncated-text.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { AiRecommendation } from '../../models/ai-recommendations.model';
@@ -10,7 +11,7 @@ import { MediaService } from '../../services/media/media.service';
 @Component({
   selector: 'app-for-you',
   standalone: true,
-  imports: [MediaCardComponent, TruncatedTextComponent, IconComponent],
+  imports: [MediaCardComponent, MediaGridSkeletonComponent, TruncatedTextComponent, IconComponent],
   templateUrl: './for-you.component.html',
   styleUrl: './for-you.component.scss'
 })

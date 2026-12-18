@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { MediaGridComponent } from '../../shared/components/media-grid/media-grid.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { Favorite, MovieDetails, TvShowDetails } from '../../models/media-details.model';
 import { MediaService } from '../../services/media/media.service';
@@ -8,7 +9,7 @@ import { MediaService } from '../../services/media/media.service';
 @Component({
   selector: 'app-favorites',
   standalone: true,
-  imports: [MediaGridComponent, IconComponent],
+  imports: [MediaGridComponent, MediaGridSkeletonComponent, IconComponent],
   templateUrl: './favorites.component.html',
   styleUrl: './favorites.component.scss'
 })

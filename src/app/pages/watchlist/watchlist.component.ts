@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { MediaService } from '../../services/media/media.service';
 import { AuthService } from '../../services/auth/auth.service';
 import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { MovieDetails, TvShowDetails, Watchlist } from '../../models/media-details.model';
 import { Movie, TvShow } from '../../models/media.model';
@@ -11,7 +12,7 @@ import { Movie, TvShow } from '../../models/media.model';
 @Component({
   selector: 'app-watchlist',
   standalone: true,
-  imports: [CommonModule, MediaCardComponent, IconComponent],
+  imports: [CommonModule, MediaCardComponent, MediaGridSkeletonComponent, IconComponent],
   templateUrl: './watchlist.component.html',
   styleUrl: './watchlist.component.scss'
 })

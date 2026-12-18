@@ -11,7 +11,6 @@ import { MovieDetails, TvShowDetails, Favorite, Video } from '../../models/media
 import { AiRecommendation } from '../../models/ai-recommendations.model';
 import { SearchBarComponent } from '../../shared/components/search/search-bar/search-bar.component';
 import { SearchResultsComponent } from '../../shared/components/search/search-results/search-results.component';
-import { LoadingMessagesService } from '../../services/loading-messages/loading-messages.service';
 import { RecommendationHistoryService } from '../../services/recommendation-history/recommendation-history.service';
 import { RecommendationHistoryEntry } from '../../models/recommendation-history.model';
 import { TabNavigationComponent, TabItem } from '../../shared/components/tab-navigation/tab-navigation.component';
@@ -22,6 +21,7 @@ import { ForYouComponent } from '../../components/for-you/for-you.component';
 import { SmartRecommendationsComponent } from '../../components/smart-recommendations/smart-recommendations.component';
 import { GuessTheMovieComponent } from '../../components/guess-the-movie/guess-the-movie.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { SeoService } from '../../services/seo/seo.service';
 import { environment } from '../../../environments/environment';
@@ -38,7 +38,8 @@ import { environment } from '../../../environments/environment';
     ForYouComponent,
     SmartRecommendationsComponent,
     GuessTheMovieComponent,
-    IconComponent
+    IconComponent,
+    MediaGridSkeletonComponent
   ],
   templateUrl: './landing-page.component.html',
   standalone: true,
@@ -338,7 +339,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   mediaService = inject(MediaService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
-  loadingMessagesService = inject(LoadingMessagesService);
   historyService = inject(RecommendationHistoryService);
 
 
@@ -432,7 +432,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
     // Set isSearching to true before making the API call
     this.isSearching.set(true);
-    this.loadingMessagesService.startSearchingMessages();
     this.showSearchResults.set(true);
 
     console.log(`Fetching search results from API for: ${cacheKey}`);
@@ -447,13 +446,11 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           this.searchResults.set(results);
           this.showSearchResults.set(true);
           this.isSearching.set(false);
-          this.loadingMessagesService.stopSearchingMessages();
         },
         error: (err) => {
           console.error('Error searching media:', err);
           this.error.set('Failed to search. Please try again later.');
           this.isSearching.set(false);
-          this.loadingMessagesService.stopSearchingMessages();
         }
       });
   }
@@ -528,7 +525,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
    */
   loadAiRecommendations(forceRefresh: boolean = false, useNaturalLanguage: boolean = true, preserveQuery: boolean = true, targetTab?: string): void {
     this.isLoading.set(true);
-    this.loadingMessagesService.startLoadingMessages();
     this.error.set(null);
 
     // Capture the target tab at the start to avoid race conditions
@@ -564,7 +560,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           }
 
           this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
 
           // Save to history if this was a natural language query with results
           if (naturalLanguageQuery && data.recommendations.length > 0) {
@@ -579,7 +574,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
             this.error.set('Failed to load recommendations. Please try again later.');
           }
           this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
         }
       });
   }
@@ -635,7 +629,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   // Method to load favorites from Firestore
   loadFavorites(): void {
     this.isLoading.set(true);
-    this.loadingMessagesService.startLoadingMessages();
     this.error.set(null);
 
     this.mediaService.getFavorites()
@@ -644,13 +637,11 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         next: (data) => {
           this.favorites.set(data);
           this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
         },
         error: (err) => {
           console.error('Error loading favorites:', err);
           this.error.set('Failed to load favorites. Please try again later.');
           this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
         }
       });
   }
@@ -666,7 +657,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     const pageToLoad = page || this.currentMoviePage();
 
     this.isLoading.set(true);
-    this.loadingMessagesService.startLoadingMessages();
     this.error.set(null);
     this.activeMovieCategory.set(list);
 
@@ -677,7 +667,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           // Type assertion to ensure we're dealing with Movie[]
           this.movies.set(data as Movie[]);
           this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
 
           // If page was provided, update current page signal
           if (page) {
@@ -688,7 +677,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           console.error('Error loading movies:', err);
           this.error.set('Failed to load movies. Please try again later.');
           this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
         }
       });
   }
@@ -717,7 +705,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     const pageToLoad = page || this.currentTVShowPage();
 
     this.isLoading.set(true);
-    this.loadingMessagesService.startLoadingMessages();
     this.error.set(null);
     this.activeTVShowCategory.set(list);
 
@@ -728,7 +715,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           // Type assertion to ensure we're dealing with TvShow[]
           this.tvShows.set(data as TvShow[]);
           this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
 
           // If page was provided, update current page signal
           if (page) {
@@ -739,7 +725,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           console.error('Error loading TV shows:', err);
           this.error.set('Failed to load TV shows. Please try again later.');
           this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
         }
       });
   }
