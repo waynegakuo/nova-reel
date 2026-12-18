@@ -945,21 +945,41 @@ select {
     .country-selector {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.6rem;
 
       label {
         font-size: 0.8125rem;
         color: var(--text-secondary);
       }
 
+      .select-wrapper {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+      }
+
       select {
+        appearance: none;
+        -webkit-appearance: none;
         background-color: var(--bg-surface-2);
         color: var(--text-primary);
-        border: none;
+        border: 1px solid var(--border-subtle);
         border-radius: var(--radius-pill);
-        padding: 0.35rem 0.8rem;
+        padding: 0.4rem 2.15rem 0.4rem 0.9rem;
         font-size: 0.8125rem;
+        line-height: 1.3;
         cursor: pointer;
+
+        &:hover {
+          background-color: var(--bg-surface-hover);
+        }
+      }
+
+      .select-chevron {
+        position: absolute;
+        right: 0.75rem;
+        color: var(--text-secondary);
+        pointer-events: none;
       }
     }
   }

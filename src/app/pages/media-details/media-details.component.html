@@ -123,11 +123,14 @@
                 @if (isWatchProvidersExpanded()) {
                   <div class="country-selector" (click)="$event.stopPropagation()">
                     <label for="countrySelect">Region</label>
-                    <select id="countrySelect" [value]="selectedCountry()" (change)="onCountryChange($event)">
-                      @for (countryCode of availableCountries(); track countryCode) {
-                        <option [value]="countryCode" [selected]="countryCode === selectedCountry()">{{ getCountryName(countryCode) }}</option>
-                      }
-                    </select>
+                    <div class="select-wrapper">
+                      <select id="countrySelect" [value]="selectedCountry()" (change)="onCountryChange($event)">
+                        @for (countryCode of availableCountries(); track countryCode) {
+                          <option [value]="countryCode" [selected]="countryCode === selectedCountry()">{{ getCountryName(countryCode) }}</option>
+                        }
+                      </select>
+                      <app-icon name="chevron-down" [size]="14" class="select-chevron"></app-icon>
+                    </div>
                   </div>
                 }
               </div>
@@ -429,11 +432,14 @@
                 @if (isWatchProvidersExpanded()) {
                   <div class="country-selector" (click)="$event.stopPropagation()">
                     <label for="countrySelectTv">Region</label>
-                    <select id="countrySelectTv" [value]="selectedCountry()" (change)="onCountryChange($event)">
-                      @for (countryCode of availableCountries(); track countryCode) {
-                        <option [value]="countryCode" [selected]="countryCode === selectedCountry()">{{ getCountryName(countryCode) }}</option>
-                      }
-                    </select>
+                    <div class="select-wrapper">
+                      <select id="countrySelectTv" [value]="selectedCountry()" (change)="onCountryChange($event)">
+                        @for (countryCode of availableCountries(); track countryCode) {
+                          <option [value]="countryCode" [selected]="countryCode === selectedCountry()">{{ getCountryName(countryCode) }}</option>
+                        }
+                      </select>
+                      <app-icon name="chevron-down" [size]="14" class="select-chevron"></app-icon>
+                    </div>
                   </div>
                 }
               </div>
