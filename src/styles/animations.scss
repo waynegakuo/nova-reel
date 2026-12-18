@@ -1,15 +1,15 @@
-@use 'variables' as variables;
+@use 'variables' as v;
 
-// Chat Window Animations
+// Review Q&A Drawer Transitions (Subtle & Flat)
 @keyframes chatOpen {
   from {
     opacity: 0;
-    transform: translateY(20px) scale(0.95);
+    transform: translateY(12px);
     visibility: hidden;
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
     visibility: visible;
   }
 }
@@ -17,48 +17,29 @@
 @keyframes chatClose {
   from {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
     visibility: visible;
   }
   to {
     opacity: 0;
-    transform: translateY(20px) scale(0.95);
+    transform: translateY(12px);
     visibility: hidden;
   }
 }
 
-// Button Rotation Animations
-@keyframes rotate90 {
-  from { transform: rotate(0); }
-  to { transform: rotate(90deg); }
-}
-
-@keyframes rotateBack0 {
-  from { transform: rotate(90deg); }
-  to { transform: rotate(0); }
-}
-
 .animate-chat-open {
-  animation: chatOpen 300ms cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
+  animation: chatOpen 180ms ease-out forwards;
 }
 
 .animate-chat-close {
-  animation: chatClose 250ms cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
-}
-
-.animate-rotate-90 {
-  animation: rotate90 300ms ease-in-out forwards;
-}
-
-.animate-rotate-back-0 {
-  animation: rotateBack0 300ms ease-in-out forwards;
+  animation: chatClose 150ms ease-in forwards;
 }
 
 // Expand/Collapse Utility
 .expand-collapse-container {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 400ms ease-in-out, opacity 400ms ease-in-out;
+  transition: grid-template-rows 280ms ease, opacity 280ms ease;
   opacity: 0;
   overflow: hidden;
 

@@ -1,12 +1,5 @@
 .content-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 1rem;
-}
-
-// Mobile responsive styles
-@media (max-width: 768px) {
-  .content-container {
-    padding: 0 1rem;
-  }
+  width: 100%;
+  min-height: calc(100vh - var(--navbar-height));
+  background-color: var(--bg-canvas);
 }

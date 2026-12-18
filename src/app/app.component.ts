@@ -1,15 +1,17 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { NavbarComponent } from './shared/components/navbar/navbar.component';
 import { ToastComponent } from './shared/components/toast/toast.component';
-import {RouterOutlet} from '@angular/router';
+import { ThemeService } from './services/theme/theme.service';
 
 @Component({
   selector: 'app-root',
   imports: [NavbarComponent, ToastComponent, RouterOutlet],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
-  standalone: true
+  standalone: true,
 })
 export class AppComponent {
-
+  // Initialize persisted dark/light theme on bootstrap
+  private readonly themeService = inject(ThemeService);
 }
