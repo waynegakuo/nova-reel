@@ -398,13 +398,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   getBackdropUrl(path: string | null | undefined): string {
     if (!path) return '';
     const normalized = path.startsWith('/') ? path : `/${path}`;
-    return `https://image.tmdb.org/t/p/w1280${normalized}`;
-  }
-
-  getBackdropSrcSet(url: string): string | null {
-    if (!url || !url.includes('/t/p/w1280/')) return null;
-    const w780 = url.replace('/t/p/w1280/', '/t/p/w780/');
-    return `${w780} 780w, ${url} 1280w`;
+    return `https://image.tmdb.org/t/p/original${normalized}`;
   }
 
   // Category configurations

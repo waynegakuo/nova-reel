@@ -12,8 +12,6 @@
             #backdropImgA
             class="hero-backdrop-img"
             [src]="backdropSlotA()"
-            [attr.srcset]="getBackdropSrcSet(backdropSlotA())"
-            sizes="100vw"
             alt=""
             fetchpriority="high"
             decoding="async"
@@ -28,8 +26,6 @@
           <img
             class="hero-backdrop-img"
             [src]="backdropSlotB()"
-            [attr.srcset]="getBackdropSrcSet(backdropSlotB())"
-            sizes="100vw"
             alt=""
             decoding="async" />
         }
