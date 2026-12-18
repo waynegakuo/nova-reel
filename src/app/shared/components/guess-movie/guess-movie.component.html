@@ -1,149 +1,158 @@
-<div class="guess-movie-container">
-  <div class="header">
-    <h2>Guess the Movie</h2>
-    <p class="subtitle">Upload a screenshot from a movie or TV show and let AI identify it</p>
-    <div class="disclaimer">
-      <span class="material-icons">info</span>
-      <p class="disclaimer-text">This is an AI guesstimate, not a definitive answer. Please verify the results yourself.</p>
+<div class="guess-movie-section">
+  <div class="section-header">
+    <div>
+      <h2>Guess the Movie</h2>
+      <p class="section-sub">Upload a still frame from any movie or TV show to identify the title.</p>
     </div>
   </div>
 
-  <!-- Error message display -->
   @if (error()) {
-    <div class="error-container">
-      <span class="material-icons">error</span>
-      <p>{{ error() }}</p>
+    <div class="error-banner" role="alert">
+      <app-icon name="alert-circle" [size]="18"></app-icon>
+      <span>{{ error() }}</span>
     </div>
   }
 
-  <!-- Upload section -->
-  <div class="upload-section" [class.has-image]="imagePreview()">
-    <!-- Image preview -->
-    @if (imagePreview()) {
-      <div class="image-preview">
-        <img [src]="imagePreview()" alt="Selected screenshot" />
-        <button class="btn-remove" (click)="resetState()">
-          <span class="material-icons">close</span>
-        </button>
+  <div class="workspace-grid" [class.has-result]="guessResult() && !isLoading()">
+    <!-- Left Card: Upload / Preview -->
+    <div class="studio-card">
+      <div class="card-header">
+        <div class="card-title">
+          <app-icon name="image" [size]="17"></app-icon>
+          <span>{{ imagePreview() ? 'Uploaded Screenshot' : 'Upload a Frame' }}</span>
+        </div>
+        <div class="card-header-right">
+          @if (guessResult() && !isLoading()) {
+            <span class="status-pill">
+              <span class="status-dot"></span>
+              Analyzed
+            </span>
+          }
+          @if (imagePreview()) {
+            <button type="button" class="icon-close-btn" (click)="resetState()" aria-label="Remove image">
+              <app-icon name="x" [size]="16"></app-icon>
+            </button>
+          }
+        </div>
       </div>
-    } @else {
-      <div class="upload-placeholder">
-        <span class="material-icons">movie</span>
-        <p>Upload a screenshot from a movie or TV show</p>
-        <p class="upload-hint">Supported formats: JPEG, PNG, WebP (max 5MB)</p>
-      </div>
-    }
 
-    <!-- File input -->
-    <div class="file-input-container">
-      <input
-        type="file"
-        id="movie-screenshot"
-        accept="image/jpeg,image/png,image/webp"
-        (change)="onFileSelected($event)"
-        [disabled]="isLoading()"
-      />
-      <label for="movie-screenshot" class="btn btn-primary">
-        <span class="material-icons">upload</span>
-        Select Image
-      </label>
-
-      @if (selectedFile() && !isLoading() && !guessResult()) {
-        <button
-          class="btn btn-primary"
-          (click)="submitImage()"
-          [disabled]="isLoading()">
-          <span class="material-icons">search</span>
-          Identify Movie/Show
-        </button>
-      }
-    </div>
-  </div>
-
-  <!-- Loading state -->
-  @if (isLoading()) {
-    <div class="loading-container">
-      <div class="loading-spinner"></div>
-      <p>{{ loadingMessagesService.getLoadingMessage() }}</p>
-      <p class="font-secondary">Analyzing your screenshot...</p>
-    </div>
-  }
-
-  <!-- Results section -->
-  @if (guessResult() && !isLoading()) {
-    <div class="results-container">
-      <div class="result-disclaimer">
-        @if (guessResult().confidence) {
-          <h3>AI's Guess ({{ (guessResult().confidence * 100).toFixed(0) }}% confidence):</h3>
-          <p class="verification-note">Please verify this result for yourself - this is our best estimate based on the screenshot.</p>
+      <div class="frame-stage" [class.has-image]="imagePreview()">
+        @if (imagePreview()) {
+          <img [src]="imagePreview()" alt="Selected screenshot" />
         } @else {
-          <h3>AI's Best Guess:</h3>
-          <p class="verification-note">Please verify this result for yourself - confidence level not available.</p>
+          <label for="movie-screenshot" class="drop-placeholder">
+            <app-icon name="upload" [size]="28"></app-icon>
+            <span class="drop-title">Choose a movie or TV screenshot</span>
+            <span class="drop-hint">JPEG, PNG, or WebP &middot; Max 5MB</span>
+          </label>
         }
       </div>
 
-      <div class="result-card">
-        <div class="result-header">
-          <h4>{{ guessResult().title }}</h4>
-          <span class="result-type">{{ guessResult().type === 'movie' ? 'Movie' : 'TV Show' }}</span>
-          @if (guessResult().year) {
-            <span class="result-year">({{ guessResult().year }})</span>
-          }
+      <div class="card-footer">
+        <input
+          type="file"
+          id="movie-screenshot"
+          class="sr-file-input"
+          accept="image/jpeg,image/png,image/webp"
+          (change)="onFileSelected($event)"
+          [disabled]="isLoading()"
+        />
+        <label for="movie-screenshot" class="btn btn-secondary btn-small">
+          <app-icon name="upload" [size]="15"></app-icon>
+          <span>{{ imagePreview() ? 'Change Image' : 'Select Image' }}</span>
+        </label>
+
+        @if (selectedFile() && !isLoading() && !guessResult()) {
+          <button
+            type="button"
+            class="btn btn-primary btn-small"
+            (click)="submitImage()"
+            [disabled]="isLoading()">
+            <app-icon name="search" [size]="15"></app-icon>
+            <span>Identify Title</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Right Card: Loading or Result -->
+    @if (isLoading()) {
+      <div class="studio-card loading-card">
+        <div class="loading-spinner"></div>
+        <p class="loading-title">{{ loadingMessagesService.getLoadingMessage() }}</p>
+        <p class="loading-sub">Analyzing visual details from your screenshot...</p>
+      </div>
+    }
+
+    @if (guessResult() && !isLoading()) {
+      <div class="studio-card result-panel">
+        <div class="card-header">
+          <span class="card-title">Best Match</span>
           @if (guessResult().confidence) {
-            <div class="confidence-meter">
-              <span class="confidence-label">Confidence:</span>
-              <div class="confidence-bar">
+            <div class="confidence-inline">
+              <div class="confidence-track">
                 <div class="confidence-fill" [style.width.%]="guessResult().confidence * 100"></div>
               </div>
-              <span class="confidence-value">{{ (guessResult().confidence * 100).toFixed(0) }}%</span>
+              <span class="confidence-pct tabular-nums">{{ (guessResult().confidence * 100).toFixed(0) }}% match</span>
             </div>
           }
         </div>
 
-        <div class="result-body">
+        <div class="match-card">
           @if (guessResult().poster_path) {
-            <div class="result-poster">
-              <img
-                [src]="'https://image.tmdb.org/t/p/w200' + guessResult().poster_path"
-                alt="{{ guessResult().title }} poster"
-                onerror="this.src='assets/images/poster-placeholder.jpg'"
-              />
-            </div>
+            <img
+              class="match-poster"
+              [src]="'https://image.tmdb.org/t/p/w300' + guessResult().poster_path"
+              [alt]="guessResult().title + ' poster'"
+              onerror="this.src='assets/images/no-poster.png'"
+            />
           }
-
-          <div class="result-details">
+          <div class="match-info">
+            <h3>{{ guessResult().title }}</h3>
+            <div class="match-tags">
+              <span class="nr-pill">{{ guessResult().type === 'movie' ? 'Movie' : 'TV Show' }}</span>
+              @if (guessResult().year) {
+                <span class="nr-pill tabular-nums">{{ guessResult().year }}</span>
+              }
+            </div>
             @if (guessResult().overview) {
-              <p class="result-overview">{{ guessResult().overview }}</p>
-            }
-
-            @if (guessResult().alternatives && guessResult().alternatives.length > 0) {
-              <div class="alternatives">
-                <h5>Other possibilities:</h5>
-                <ul>
-                  @for (alt of guessResult().alternatives; track alt.title) {
-                    <li>
-                      {{ alt.title }}
-                      @if (alt.year) {
-                        ({{ alt.year }})
-                      }
-                      @if (alt.confidence) {
-                        - {{ (alt.confidence * 100).toFixed(0) }}%
-                      }
-                    </li>
-                  }
-                </ul>
-              </div>
+              <p class="match-overview">{{ guessResult().overview }}</p>
             }
           </div>
         </div>
-      </div>
 
-      <div class="action-buttons">
-        <button class="btn btn-primary" (click)="resetState()">
-          <span class="material-icons">refresh</span>
-          Try Another Image
-        </button>
+        @if (guessResult().alternatives && guessResult().alternatives.length > 0) {
+          <div class="alternatives-block">
+            <h4>Other Possibilities</h4>
+            <div class="alternatives-list">
+              @for (alt of guessResult().alternatives; track alt.title) {
+                <div class="alt-row">
+                  <span class="alt-title">
+                    {{ alt.title }}
+                    @if (alt.year) {
+                      <span class="alt-year">({{ alt.year }})</span>
+                    }
+                  </span>
+                  @if (alt.confidence) {
+                    <span class="nr-pill tabular-nums">{{ (alt.confidence * 100).toFixed(0) }}%</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="result-footer">
+          <div class="disclaimer-line">
+            <app-icon name="info" [size]="14"></app-icon>
+            <span>Automated estimate &mdash; verify before saving.</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-small" (click)="resetState()">
+            <app-icon name="refresh-cw" [size]="14"></app-icon>
+            <span>Try Another</span>
+          </button>
+        </div>
       </div>
-    </div>
-  }
+    }
+  </div>
 </div>

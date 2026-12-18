@@ -4,6 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil, interval, Subscription } from 'rxjs';
 import { TriviaService } from '../../services/trivia/trivia.service';
 import { AuthService } from '../../services/auth/auth.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import {
   TriviaGameRequest,
   TriviaGameSession,
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-trivia-game',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, IconComponent],
   templateUrl: './trivia-game.component.html',
   styleUrl: './trivia-game.component.scss'
 })

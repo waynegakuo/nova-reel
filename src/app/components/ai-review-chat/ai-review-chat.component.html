@@ -1,44 +1,43 @@
-<div class="ai-chat-container">
-  <button class="btn btn-accent chat-toggle" (click)="toggleChat()" [class.open]="isChatOpen()" [title]="isChatOpen() ? 'Close Review Assistant' : 'Chat about Reviews'">
-    <div class="icon-wrapper" [class.animate-rotate-90]="isChatOpen()" [class.animate-rotate-back-0]="!isChatOpen() && messages().length > 0">
-      @if (!isChatOpen()) {
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-        </svg>
-      } @else {
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      }
-    </div>
-    <span class="toggle-text">{{ isChatOpen() ? 'Close' : 'Review Assistant' }}</span>
+<div class="review-qa-container">
+  <button
+    type="button"
+    class="qa-toggle-btn"
+    (click)="toggleChat()"
+    [class.open]="isChatOpen()"
+    [title]="isChatOpen() ? 'Close Review Q&A' : 'Open Review Q&A'">
+    <app-icon [name]="isChatOpen() ? 'x' : 'message-square'" [size]="17"></app-icon>
+    <span>{{ isChatOpen() ? 'Close' : 'Review Q&A' }}</span>
   </button>
 
-  <div class="chat-window" [class.animate-chat-open]="isChatOpen()" [class.animate-chat-close]="!isChatOpen() && messages().length > 0">
-    <div class="chat-header">
-      <div class="header-content">
-        <h3>Review Assistant</h3>
-        <p>Ask about what reviewers are saying</p>
+  <div
+    class="qa-panel"
+    [class.animate-chat-open]="isChatOpen()"
+    [class.animate-chat-close]="!isChatOpen() && messages().length > 0">
+    <div class="qa-header">
+      <div class="qa-header-title">
+        <span class="qa-header-icon">
+          <app-icon name="message-square" [size]="17"></app-icon>
+        </span>
+        <div>
+          <h3>Review Q&amp;A</h3>
+          <p>Ask about audience reviews</p>
+        </div>
       </div>
-      <button class="close-window-btn" (click)="toggleChat()">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
+      <button type="button" class="qa-close-btn" (click)="toggleChat()" aria-label="Close Review Q&A">
+        <app-icon name="x" [size]="17"></app-icon>
       </button>
     </div>
 
-    <div class="messages-container" #scrollContainer>
+    <div class="qa-messages" #scrollContainer>
       @if (messages().length === 0) {
-        <div class="welcome-message">
-          <p>Hi! I can help you decide if this is worth watching by analyzing user reviews. What would you like to know?</p>
+        <div class="qa-empty">
+          <p>Ask a question about viewer sentiment, pacing, performances, or pick a prompt below.</p>
         </div>
       }
 
       @for (msg of messages(); track $index) {
-        <div class="message" [class.user]="msg.role === 'user'" [class.ai]="msg.role === 'model'">
-          <div class="message-bubble">
+        <div class="qa-msg" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'model'">
+          <div class="qa-bubble">
             @if (msg.formattedText) {
               <div [innerHTML]="msg.formattedText"></div>
             } @else {
@@ -49,8 +48,8 @@
       }
 
       @if (isLoading()) {
-        <div class="message ai">
-          <div class="message-bubble loading">
+        <div class="qa-msg assistant">
+          <div class="qa-bubble loading">
             <span class="dot"></span>
             <span class="dot"></span>
             <span class="dot"></span>
@@ -59,28 +58,29 @@
       }
     </div>
 
-    <div class="quick-prompts">
+    <div class="qa-prompts">
       @for (prompt of quickPrompts; track prompt) {
-        <button class="prompt-btn" (click)="sendMessage(prompt)" [disabled]="isLoading()">
+        <button type="button" class="qa-prompt-chip" (click)="sendMessage(prompt)" [disabled]="isLoading()">
           {{ prompt }}
         </button>
       }
     </div>
 
-    <form class="input-area" (submit)="sendMessage(); $event.preventDefault()">
+    <form class="qa-input-bar" (submit)="sendMessage(); $event.preventDefault()">
       <input
         type="text"
         [ngModel]="userInput()"
         (ngModelChange)="userInput.set($event)"
         name="userInput"
-        placeholder="Type your question..."
+        placeholder="Ask about audience reviews..."
         [disabled]="isLoading()"
-      >
-      <button type="submit" class="send-btn" [disabled]="isLoading() || !userInput().trim()">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="22" y1="2" x2="11" y2="13"></line>
-          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-        </svg>
+      />
+      <button
+        type="submit"
+        class="qa-send-btn"
+        [disabled]="isLoading() || !userInput().trim()"
+        aria-label="Send question">
+        <app-icon name="send" [size]="16"></app-icon>
       </button>
     </form>
   </div>

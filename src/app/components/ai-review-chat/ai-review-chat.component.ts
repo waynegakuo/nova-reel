@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MediaService } from '../../services/media/media.service';
 import { MarkdownUtils } from '../../utils/markdown-utils';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -14,7 +15,7 @@ interface ChatMessage {
 @Component({
   selector: 'app-ai-review-chat',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent],
   templateUrl: './ai-review-chat.component.html',
   styleUrls: ['./ai-review-chat.component.scss']
 })
