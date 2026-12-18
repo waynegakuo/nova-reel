@@ -1,58 +1,72 @@
-<section class="landing-page" [class.has-hero]="isDiscoverTab() && featuredItem() && !showSearchResults()">
+<section class="landing-page" [class.has-hero]="isDiscoverTab() && !showSearchResults()">
   <!-- Full-bleed Hero Spotlight (Discover views) -->
-  @if (isDiscoverTab() && featuredItem() && !showSearchResults()) {
-    @let hero = featuredItem()!;
-    <div
-      class="hero-spotlight"
-      [style.background-image]="hero.backdrop_path ? 'url(' + getBackdropUrl(hero.backdrop_path) + ')' : 'none'">
+  @if (isDiscoverTab() && !showSearchResults()) {
+    <div class="hero-spotlight">
+      <!-- Alternating A/B backdrop layers for smooth preloaded crossfade -->
+      <div
+        class="hero-backdrop-layer"
+        [class.active]="hasHeroBackdrop() && activeBackdropSlot() === 'A'"
+        [style.background-image]="backdropSlotA() ? 'url(' + backdropSlotA() + ')' : 'none'"
+        aria-hidden="true">
+      </div>
+      <div
+        class="hero-backdrop-layer"
+        [class.active]="hasHeroBackdrop() && activeBackdropSlot() === 'B'"
+        [style.background-image]="backdropSlotB() ? 'url(' + backdropSlotB() + ')' : 'none'"
+        aria-hidden="true">
+      </div>
+
       <div class="hero-scrim"></div>
       <div class="container hero-inner">
-        <div class="hero-copy">
-          <div class="hero-eyebrow">
-            <span class="hero-dot"></span>
-            <span>Featured {{ featuredType() === 'tv' ? 'TV Show' : 'Movie' }}</span>
-            @if (getFeaturedDate(hero)) {
-              <span class="hero-sep">&middot;</span>
-              <span class="tabular-nums">{{ getFeaturedDate(hero) | date:'yyyy' }}</span>
+        @for (entry of displayedHero() ? [displayedHero()!] : []; track entry.item.id + '-' + entry.type) {
+          @let hero = entry.item;
+          <div class="hero-copy">
+            <div class="hero-eyebrow">
+              <span class="hero-dot"></span>
+              <span>Featured {{ entry.type === 'tv' ? 'TV Show' : 'Movie' }}</span>
+              @if (getFeaturedDate(hero)) {
+                <span class="hero-sep">&middot;</span>
+                <span class="tabular-nums">{{ getFeaturedDate(hero) | date:'yyyy' }}</span>
+              }
+              @if (hero.vote_average > 0) {
+                <span class="hero-sep">&middot;</span>
+                <span class="hero-rating tabular-nums">
+                  <app-icon name="star" [size]="13" [filled]="true"></app-icon>
+                  {{ hero.vote_average.toFixed(1) }}
+                </span>
+              }
+            </div>
+
+            <h1 class="hero-title">{{ getFeaturedTitle(hero) }}</h1>
+
+            @if (hero.overview) {
+              <p class="hero-overview">{{ hero.overview }}</p>
             }
-            @if (hero.vote_average > 0) {
-              <span class="hero-sep">&middot;</span>
-              <span class="hero-rating tabular-nums">
-                <app-icon name="star" [size]="13" [filled]="true"></app-icon>
-                {{ hero.vote_average.toFixed(1) }}
-              </span>
-            }
+
+            <div class="hero-actions">
+              <button
+                type="button"
+                class="btn hero-btn-primary"
+                (click)="navigateToDetails(hero, entry.type)">
+                <span>Explore Title</span>
+                <app-icon name="play" [size]="14" [filled]="true"></app-icon>
+              </button>
+
+              <button
+                type="button"
+                class="btn hero-btn-secondary"
+                (click)="onShareMedia({ item: hero, type: entry.type === 'tv' ? 'tvshow' : 'movie' })">
+                <span>Share</span>
+                <app-icon name="chevron-right" [size]="16"></app-icon>
+              </button>
+            </div>
           </div>
-
-          <h1 class="hero-title">{{ getFeaturedTitle(hero) }}</h1>
-
-          @if (hero.overview) {
-            <p class="hero-overview">{{ hero.overview }}</p>
-          }
-
-          <div class="hero-actions">
-            <button
-              type="button"
-              class="btn hero-btn-primary"
-              (click)="navigateToDetails(hero, featuredType())">
-              <span>Explore Title</span>
-              <app-icon name="play" [size]="14" [filled]="true"></app-icon>
-            </button>
-
-            <button
-              type="button"
-              class="btn hero-btn-secondary"
-              (click)="onShareMedia({ item: hero, type: featuredType() === 'tv' ? 'tvshow' : 'movie' })">
-              <span>Share</span>
-              <app-icon name="chevron-right" [size]="16"></app-icon>
-            </button>
-          </div>
-        </div>
+        }
       </div>
     </div>
   }
 
-  <div class="container main-body" [class.with-hero-overlap]="isDiscoverTab() && featuredItem() && !showSearchResults()">
+  <div class="container main-body" [class.with-hero-overlap]="isDiscoverTab() && !showSearchResults()">
     <!-- Discover Toolbar: Local Catalog Tabs + Compact Pill Search -->
     @if (isDiscoverTab()) {
       <div class="discover-toolbar">

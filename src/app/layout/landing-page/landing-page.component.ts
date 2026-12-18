@@ -1,5 +1,5 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, PLATFORM_ID, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { Movie, TvShow } from '../../models/media.model';
@@ -128,6 +128,80 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   readonly featuredType = computed<'movie' | 'tv'>(() => {
     return this.activeTab() === 'TV Shows' ? 'tv' : 'movie';
   });
+
+  // Dual-layer A/B backdrop state for smooth preloaded crossfades
+  readonly backdropSlotA = signal<string>('');
+  readonly backdropSlotB = signal<string>('');
+  readonly activeBackdropSlot = signal<'A' | 'B'>('A');
+  readonly hasHeroBackdrop = signal<boolean>(false);
+  readonly displayedHero = signal<{ item: Movie | TvShow; type: 'movie' | 'tv' } | null>(null);
+
+  private readonly platformId = inject(PLATFORM_ID);
+  private backdropLoadSeq = 0;
+
+  constructor() {
+    effect(() => {
+      const item = this.featuredItem();
+      const type = this.featuredType();
+
+      if (!item) return;
+
+      const currentDisplayed = this.displayedHero();
+      if (currentDisplayed && currentDisplayed.item.id === item.id && currentDisplayed.type === type) {
+        return;
+      }
+
+      const nextUrl = item.backdrop_path ? this.getBackdropUrl(item.backdrop_path) : '';
+      this.transitionHero(item, type, nextUrl);
+    });
+  }
+
+  private transitionHero(item: Movie | TvShow, type: 'movie' | 'tv', nextUrl: string): void {
+    const seq = ++this.backdropLoadSeq;
+
+    const commitSwap = () => {
+      if (seq !== this.backdropLoadSeq) return;
+
+      const isFirst = !this.hasHeroBackdrop();
+      const targetSlot: 'A' | 'B' = isFirst
+        ? 'A'
+        : this.activeBackdropSlot() === 'A'
+          ? 'B'
+          : 'A';
+
+      if (targetSlot === 'A') {
+        this.backdropSlotA.set(nextUrl);
+      } else {
+        this.backdropSlotB.set(nextUrl);
+      }
+
+      this.displayedHero.set({ item, type });
+
+      if (isPlatformBrowser(this.platformId)) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (seq !== this.backdropLoadSeq) return;
+            this.activeBackdropSlot.set(targetSlot);
+            this.hasHeroBackdrop.set(true);
+          });
+        });
+      } else {
+        this.activeBackdropSlot.set(targetSlot);
+        this.hasHeroBackdrop.set(true);
+      }
+    };
+
+    if (!isPlatformBrowser(this.platformId) || !nextUrl) {
+      commitSwap();
+      return;
+    }
+
+    // Preload the incoming backdrop image so the old hero stays visible until ready
+    const img = new Image();
+    img.onload = () => commitSwap();
+    img.onerror = () => commitSwap();
+    img.src = nextUrl;
+  }
 
   getFeaturedTitle(item: Movie | TvShow): string {
     return 'title' in item ? item.title : item.name;
