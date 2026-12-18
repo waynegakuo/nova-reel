@@ -886,23 +886,35 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   // Method to handle sharing
   onShareMedia(event: { item: Movie | TvShow, type: string }): void {
     const title = 'title' in event.item ? event.item.title : event.item.name;
-    const type = event.type === 'movie' ? 'Movie' : 'TV Show';
+    const isTv = event.type === 'tv' || event.type === 'tvshow';
+    const typeLabel = isTv ? 'TV Show' : 'Movie';
+    const routeType = isTv ? 'tvshow' : 'movie';
+    const shareUrl = `${window.location.origin}/details/${routeType}/${event.item.id}`;
 
-    // Create share data
     const shareData = {
-      title: `Check out this ${type}: ${title}`,
-      text: event.item.overview,
-      url: window.location.href
+      title: `${title} — Nova Reel`,
+      text: `Check out this ${typeLabel}: ${title}`,
+      url: shareUrl
     };
 
-    // Use Web Share API if available
+    const copyLink = () => {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(shareUrl)
+          .then(() => this.toastService.success(`Copied link for "${title}"`))
+          .catch(() => this.toastService.error('Could not copy link to clipboard.'));
+      } else {
+        this.toastService.info(`Share link: ${shareUrl}`);
+      }
+    };
+
     if (navigator.share) {
-      navigator.share(shareData)
-        .then(() => console.log('Shared successfully'))
-        .catch((error) => console.log('Error sharing:', error));
+      navigator.share(shareData).catch((error) => {
+        if (error?.name !== 'AbortError') {
+          copyLink();
+        }
+      });
     } else {
-      // Fallback for browsers that don't support Web Share API
-      alert(`Share: ${shareData.title}\n${shareData.text}\n${shareData.url}`);
+      copyLink();
     }
   }
 

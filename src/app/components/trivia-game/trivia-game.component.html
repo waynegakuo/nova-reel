@@ -243,4 +243,17 @@
       </div>
     </div>
   }
+
+  @if (showAbandonConfirm()) {
+    <div class="confirm-modal-backdrop" (click)="cancelAbandon()" role="dialog" aria-modal="true" aria-labelledby="abandon-trivia-title">
+      <div class="confirm-modal-card" (click)="$event.stopPropagation()">
+        <h3 id="abandon-trivia-title">Exit Trivia Challenge?</h3>
+        <p>Your progress in this session will be lost and won't be saved to your history.</p>
+        <div class="confirm-modal-actions">
+          <button type="button" class="btn btn-secondary btn-small" (click)="cancelAbandon()">Keep Playing</button>
+          <button type="button" class="btn btn-danger btn-small" (click)="confirmAbandon()">Exit Game</button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

@@ -12,6 +12,7 @@ import { TriviaGameRequest } from '../../models/trivia.model';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {Subject, Subscription, takeUntil} from 'rxjs';
 import { AuthService } from '../../services/auth/auth.service';
+import { ToastService } from '../../services/toast/toast.service';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { SeoService } from '../../services/seo/seo.service';
 import { environment } from '../../../environments/environment';
@@ -30,6 +31,7 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
   private triviaService = inject(TriviaService);
   private sanitizer = inject(DomSanitizer);
   private authService = inject(AuthService);
+  private toastService = inject(ToastService);
   private analytics = inject(Analytics);
   private seoService = inject(SeoService);
 
@@ -476,12 +478,36 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Shares the current media
+   * Shares the current media via Web Share API or copies link with toast feedback
    */
   shareMedia(): void {
     logEvent(this.analytics, 'share_media_details', { media_type: this.mediaType(), media_id: this.mediaId() });
-    // This would be implemented with the Web Share API in a real app
-    alert('Sharing functionality would be implemented here');
+    const title = this.getTitle();
+    const shareUrl = window.location.href;
+
+    const copyLink = () => {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(shareUrl)
+          .then(() => this.toastService.success('Link copied to clipboard'))
+          .catch(() => this.toastService.error('Could not copy link to clipboard.'));
+      } else {
+        this.toastService.info(`Share link: ${shareUrl}`);
+      }
+    };
+
+    if (navigator.share) {
+      navigator.share({
+        title: `${title} — Nova Reel`,
+        text: `Check out ${title} on Nova Reel`,
+        url: shareUrl
+      }).catch((error) => {
+        if (error?.name !== 'AbortError') {
+          copyLink();
+        }
+      });
+    } else {
+      copyLink();
+    }
   }
 
   /**
