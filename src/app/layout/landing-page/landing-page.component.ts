@@ -193,9 +193,11 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   readonly hasHeroBackdrop = signal<boolean>(false);
   readonly displayedHero = signal<{ item: HeroMediaItem; type: 'movie' | 'tv'; isFavorite?: boolean } | null>(null);
   readonly animateHeroCopy = signal<boolean>(false);
+  readonly isHeroLoading = signal<boolean>(false);
 
   private readonly backdropImgA = viewChild<ElementRef<HTMLImageElement>>('backdropImgA');
   private readonly catalogToolbar = viewChild<ElementRef<HTMLElement>>('catalogToolbar');
+  private readonly preloadedBackdrops = new Set<string>();
   private initialBackdropRevealing = false;
 
   private moviesSub?: Subscription;
@@ -230,6 +232,11 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         currentDisplayed.type === type &&
         Boolean(currentDisplayed.isFavorite) === isFavorite
       ) {
+        if (this.isHeroLoading()) {
+          // User navigated back to the already-loaded hero while another slide was fetching
+          this.backdropLoadSeq++;
+          this.isHeroLoading.set(false);
+        }
         return;
       }
 
@@ -282,8 +289,11 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           this.initialBackdropRevealing = false;
-          if (seq !== this.backdropLoadSeq || !this.backdropSlotA()) return;
+          const url = this.backdropSlotA();
+          if (seq !== this.backdropLoadSeq || !url) return;
+          this.preloadedBackdrops.add(url);
           this.hasHeroBackdrop.set(true);
+          this.prewarmFeaturedPool();
         });
       });
     };
@@ -292,6 +302,28 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       img.decode().then(show, show);
     } else {
       show();
+    }
+  }
+
+  private prewarmFeaturedPool(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const pool = this.featuredPool();
+    for (const item of pool) {
+      if (!item.backdrop_path) continue;
+      const url = this.getBackdropUrl(item.backdrop_path);
+      if (!url || this.preloadedBackdrops.has(url)) continue;
+      const img = new Image();
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().then(
+            () => this.preloadedBackdrops.add(url),
+            () => this.preloadedBackdrops.add(url)
+          );
+        } else {
+          this.preloadedBackdrops.add(url);
+        }
+      };
+      img.src = url;
     }
   }
 
@@ -315,6 +347,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         this.backdropSlotB.set(nextUrl);
       }
 
+      this.isHeroLoading.set(false);
       this.animateHeroCopy.set(isPlatformBrowser(this.platformId));
       this.displayedHero.set({ item, type, isFavorite });
 
@@ -324,6 +357,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
             if (seq !== this.backdropLoadSeq) return;
             this.activeBackdropSlot.set(targetSlot);
             this.hasHeroBackdrop.set(Boolean(nextUrl));
+            this.prewarmFeaturedPool();
           });
         });
       } else {
@@ -332,18 +366,24 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       }
     };
 
-    if (!isPlatformBrowser(this.platformId) || !nextUrl) {
+    if (!isPlatformBrowser(this.platformId) || !nextUrl || this.preloadedBackdrops.has(nextUrl)) {
       commitSwap();
       return;
     }
 
-    // Preload and decode the incoming backdrop image so transitions stay silky without scanlines
+    // Show ghost shimmer immediately while fetching an uncached high-res backdrop
+    this.isHeroLoading.set(true);
+
     const img = new Image();
     img.onload = () => {
-      if (typeof img.decode === 'function') {
-        img.decode().then(commitSwap, commitSwap);
-      } else {
+      const done = () => {
+        this.preloadedBackdrops.add(nextUrl);
         commitSwap();
+      };
+      if (typeof img.decode === 'function') {
+        img.decode().then(done, done);
+      } else {
+        done();
       }
     };
     img.onerror = () => commitSwap();

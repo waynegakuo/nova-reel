@@ -1750,6 +1750,15 @@ select {
 // Hero Spotlight Minimal Pager Controls
 // =============================================================================
 
+.hero-backdrop-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 0;
+  background-color: #141417;
+  pointer-events: none;
+}
+
 .hero-pager {
   pointer-events: auto;
   display: inline-flex;

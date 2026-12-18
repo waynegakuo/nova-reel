@@ -2,10 +2,15 @@
   <!-- Full-bleed Hero Spotlight (Discover views) -->
   @if (isDiscoverTab() && !showSearchResults()) {
     <div class="hero-spotlight">
+      <!-- Subtle dark shimmer backdrop when fetching an uncached hero slide -->
+      @if (isHeroLoading()) {
+        <div class="hero-backdrop-skeleton skeleton" aria-hidden="true"></div>
+      }
+
       <!-- Alternating A/B backdrop layers for smooth first-paint entry and preloaded crossfades -->
       <div
         class="hero-backdrop-layer"
-        [class.active]="hasHeroBackdrop() && activeBackdropSlot() === 'A'"
+        [class.active]="hasHeroBackdrop() && !isHeroLoading() && activeBackdropSlot() === 'A'"
         aria-hidden="true">
         @if (backdropSlotA()) {
           <img
@@ -20,7 +25,7 @@
       </div>
       <div
         class="hero-backdrop-layer"
-        [class.active]="hasHeroBackdrop() && activeBackdropSlot() === 'B'"
+        [class.active]="hasHeroBackdrop() && !isHeroLoading() && activeBackdropSlot() === 'B'"
         aria-hidden="true">
         @if (backdropSlotB()) {
           <img
@@ -33,7 +38,7 @@
 
       <div class="hero-scrim"></div>
       <div class="container hero-inner">
-        @if (displayedHero(); as currentHero) {
+        @if (!isHeroLoading() && displayedHero(); as currentHero) {
           @for (entry of [currentHero]; track entry.item.id + '-' + entry.type) {
             @let hero = entry.item;
             <div class="hero-copy" [class.hero-copy-animate]="animateHeroCopy()">
