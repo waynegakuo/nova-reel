@@ -1,154 +1,218 @@
 <div align="center">
 
-# 🎬 Nova Reel
+# Nova Reel
 
-### *AI-Powered Movie & TV Show Recommendations*
+### *AI-Powered Movie & TV Show Discovery Built with Angular 20, Firebase & Genkit*
 
-[![Firebase](https://img.shields.io/badge/Firebase-039BE5?style=for-the-badge&logo=Firebase&logoColor=white)](https://firebase.google.com/)
-[![Angular](https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.io/)
-[![Google AI](https://img.shields.io/badge/Google%20AI-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google/)
+[![Angular](https://img.shields.io/badge/Angular%2020-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/)
+[![Firebase](https://img.shields.io/badge/Firebase-039BE5?style=for-the-badge&logo=firebase&logoColor=white)](https://firebase.google.com/)
+[![Genkit](https://img.shields.io/badge/Genkit%20AI-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://genkit.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 ---
 
-Nova Reel is a modern, AI-powered Angular application that revolutionizes how you discover movies and TV shows. Built with Google's Genkit AI framework, it provides intelligent, personalized recommendations that understand your preferences and help you find your next favorite watch.
+Nova Reel is a full-stack Angular SSR movie and TV discovery application powered by **The Movie Database (TMDB)**, **Firebase**, and **Google Genkit**. It pairs a distraction-free **Minimal Cinema** interface (Dark & Light Mode) with multimodal Gemini AI workflows for personalized recommendations, natural-language search, screenshot identification, review Q&A, and interactive trivia.
 
 </div>
 
-## 🌟 About the App
+---
 
-Nova Reel empowers film and TV enthusiasts to discover new content through an intuitive, responsive web interface. By combining comprehensive data from The Movie Database (TMDB) with cutting-edge Google Genkit AI technology, it creates a sophisticated recommendation engine that learns and adapts to your viewing preferences.
+## Screenshots
 
-### ✨ Key Features
+<p align="center">
+  <img src="docs/screenshots/landing-dark.png" alt="Nova Reel Discover — Dark Mode" width="100%" />
+  <br />
+  <em>Full-bleed Hero Spotlight (Dark Mode) with transparent navigation, Watch Trailer modal, spotlight pager, sliding segmented tabs, and 2:3 poster catalog</em>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/landing-light.png" alt="Nova Reel Discover — Light Mode" width="100%" />
+      <br />
+      <em>Light Mode — seamless transition from cinema hero into clean matte light surfaces</em>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/media-details.png" alt="Media Details & Review Q&A" width="100%" />
+      <br />
+      <em>Media Details — trailer player, streaming providers, cast modal, Trivia & Review Q&amp;A</em>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/smart-recommendations.png" alt="Smart Recommendations" width="100%" />
+      <br />
+      <em>Smart Recommendations — natural-language mood &amp; theme discovery with query history</em>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/guess-the-movie.png" alt="Guess the Movie" width="100%" />
+      <br />
+      <em>Guess the Movie — multimodal screenshot identification powered by Gemini Vision</em>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Key Features
 
 <table>
 <tr>
-<td width="50%">
+<td width="50%" valign="top">
 
-**📱 Core Features**
-- 🔥 Browse trending movies and TV shows
-- 🔍 Advanced filtering by categories
-- 🔎 Real-time search with pagination
-- ℹ️ Detailed movie and TV show information
-- ⭐ Personal favorites & Watchlist management
-- 🔗 Watchlist sharing with unique links
+### Discovery & Watchlist
+- **Hero Spotlight**: Full-bleed featured backdrop with smooth decode-gated reveal, A/B crossfades, 5-title pager controls, and an inline **Watch Trailer** modal.
+- **Catalog & Search**: Joined sliding segmented control (**Movies**, **TV Shows**, **Favorites**), separated category filters (*Popular*, *Top Rated*, *Now Playing*, *Upcoming*, *On The Air*, *Airing Today*), debounced real-time search, and pagination.
+- **Media Details**: Full overview, streaming Watch Providers by region, expandable Top Cast with actor biography & filmography modals, and Web Share / clipboard sharing.
+- **Favorites & Shareable Watchlist**: Synced to Firestore with one-click shareable watchlist links (`/shared-watchlist`).
 
 </td>
-<td width="50%">
+<td width="50%" valign="top">
 
-**🤖 AI-Powered Features**
-- 🤖 **Smart Recommendations**: Natural language queries
-- 🎯 **For You**: Personalized suggestions
-- 🎬 **Guess the Movie**: Screenshot identification
-- 🧠 **Trivia Challenge**: AI-generated questions
-- 💬 **AI Review Chat**: Chat with AI about reviews
-- 💫 Powered by Gemini 3 Pro
+### Genkit AI Experiences
+- **For You**: Favorites-based recommendations cached in Firestore with two-stage ghost loading and automatic background refresh that surfaces **`New picks (N)`** without disrupting what you're viewing.
+- **Smart Recommendations**: Natural-language prompts (e.g., *"Slow-burn detective thrillers with great twists"*) with local recommendation history.
+- **Guess the Movie**: Upload any frame (`JPEG`, `PNG`, `WebP`) to identify the movie or TV show via Gemini multimodal vision + TMDB verification.
+- **Review Q&A**: Slide-out conversational assistant on every title page grounded in real TMDB audience reviews.
+- **Trivia Challenge & History**: Timed 30-second AI-generated multiple-choice trivia sessions with scoring, explanations, achievements, and persisted history.
 
 </td>
 </tr>
 <tr>
-<td width="50%">
+<td width="50%" valign="top">
 
-**🎨 User Experience**
-- 📱 Fully responsive design
-- 🎨 Modern, intuitive interface
-- 🗂️ Tab-based navigation
-- ⚡ Real-time loading states
+### Minimal Cinema UI & Brand Craft
+- **Dual Dark & Light Mode**: Persisted via `ThemeService` with a zero-flash inline boot script and adaptive Nova Reel logo lockups.
+- **Animated Nova Reel Projector Icon**: Custom inline vector replica of the Nova Reel camera with synchronized spinning film reels and advancing curved film strip for hero accents and active AI generation states.
+- **Zero Generic Spinners**: Geometry-matched, GPU-composited ghost shimmer skeletons (`prefers-reduced-motion` aware) across every page.
 
 </td>
-<td width="50%">
+<td width="50%" valign="top">
 
-**🔧 Technical Features**
-- 🔐 Firebase Authentication
-- 🗄️ Firestore database
-- ☁️ Serverless functions
-- 🌐 TMDB API integration
+### Performance & SSR Architecture
+- **Angular 20 SSR & Prerendering**: Static prerendering for `/` and dynamic SSR for `/details/:type/:id` (plus Open Graph / Twitter meta-tag injection for rich social previews).
+- **TransferState + Stale-While-Revalidate**: TMDB lists and details hydrate synchronously from Angular `TransferState` (preventing hydration mismatch and skeleton flash) and silently revalidate in the background when stale.
+- **SSR-Safe Auth & Self-Healing Posters**: Defers authenticated fetches until client Firebase Auth restores from IndexedDB; automatically resolves broken AI poster paths via TMDB.
 
 </td>
 </tr>
 </table>
 
-## 🏗️ Architecture
+---
 
-Nova Reel is built with a modern tech stack that combines frontend and backend technologies:
+## Architecture Overview
 
-### 🖥️ Frontend
+```mermaid
+flowchart LR
+  subgraph Client["Angular 20 SSR App (Firebase Hosting / SSR)"]
+    UI["Standalone Components + Signals\n(Dark/Light Theme, TransferState, SWR)"]
+    Auth["Firebase Auth\n(Google Sign-In)"]
+    FSClient["Firestore Client\n(Favorites, Watchlist, Trivia, Cache)"]
+  end
 
-- **🅰️ Angular**: The frontend is built with Angular, using standalone components and signals for reactive state management
-- **🔐 Firebase Authentication**: For user authentication and management
-- **🗄️ Firebase Firestore**: For storing user favorites, watchlist, and trivia history
-- **🔥 Angular Fire**: For integrating Firebase services with Angular
-- **📺 Watch Providers**: Integrated TMDB watch providers for seeing where to stream content
-- **🌐 Server-Side Rendering (SSR)**: Enhanced with [SSR-aware Authentication](./docs/ssr-auth-handling.md) to prevent UI flickering during hydration.
+  subgraph Functions["Firebase Cloud Functions v2 (africa-south1)"]
+    TmdbFn["getTmdbData (onCall)"]
+    RecsFlow["getRecommendationsFlow (onCallGenkit)"]
+    GuessFn["guessMovieFromScreenshot (onCall)\n-> identifyMovieFromScreenshot (Flow)"]
+    TriviaFlow["generateTriviaFlow (onCallGenkit)"]
+    ChatFlow["aiReviewChat (onCallGenkit)"]
+    TmdbTool["getTmdbDataTool (ai.defineTool)"]
+  end
 
-### ☁️ Backend
+  subgraph External["AI & Data Services"]
+    Gemini["Google AI / Gemini\n(@genkit-ai/google-genai)"]
+    TMDB["TMDB REST API v3"]
+    Storage["Firebase Storage\n(Temporary Signed Frames)"]
+    FSAdmin["Firestore Admin"]
+  end
 
-- **⚡ Firebase Functions**: Serverless backend functions that handle API requests and AI processing
-- **🧠 Genkit**: Google's open-source AI framework for building generative AI applications
-- **💫 Gemini 3 Pro**: The underlying AI model used for generating recommendations
-- **🎞️ TMDB API**: External API for fetching movie and TV show data
+  UI --> TmdbFn --> TMDB
+  UI --> Auth
+  UI --> FSClient
+  UI --> RecsFlow --> Gemini
+  UI --> GuessFn --> Storage
+  GuessFn --> Gemini
+  UI --> TriviaFlow --> Gemini
+  UI --> ChatFlow --> Gemini
 
-### 🤖 AI Features
-
-Nova Reel leverages Google's Genkit AI framework to provide intelligent features:
-
-#### 🎯 AI Recommendation Engine
-
-Nova Reel features two powerful AI-driven recommendation systems:
-
-##### 🤖 Smart Recommendations (Natural Language Queries)
-
-The Smart Recommendations feature allows users to describe what they want to watch in natural language:
-
-1. **🗣️ Natural Language Input**: Users can type queries like "I want a thrilling, suspenseful movie" or "My niece likes cartoons that have sci-fi in them"
-2. **🧠 AI Processing**: The system uses Genkit to:
-   - 🔍 Analyze the natural language query for mood, genre, target audience, and themes
-   - 📊 Consider user's viewing history as additional context (if available)
-   - 💫 Use Gemini 3 Pro to generate highly targeted recommendations
-   - 🎯 Provide detailed reasoning explaining why each recommendation matches the request
-3. **📱 Smart Display**: Results are shown in the dedicated "Smart Recommendations" tab with explanations
-
-##### 🎯 For You (Favorites-Based Recommendations)
-
-The traditional recommendation engine analyzes user favorites for personalized suggestions:
-
-1. **📊 Data Collection**: The app stores user favorites in Firebase Firestore
-2. **🧠 AI Processing**: When a user requests recommendations, the app calls a Firebase Function that uses Genkit to:
-   - 📥 Fetch the user's favorites from Firestore
-   - 🔄 Create a context from these favorites to inform the AI
-   - 💫 Use the Gemini 3 Pro model to generate personalized recommendations
-   - 💡 Provide reasoning for the recommendations
-3. **📱 Recommendation Display**: The frontend displays these recommendations in the "For You" tab, along with the AI's reasoning
-
-#### 🎬 Movie & TV Show Identification
-
-The "Guess the Movie" feature uses Genkit's image analysis capabilities to identify movies and TV shows from screenshots:
-
-1. **📸 Image Upload**: Users upload a screenshot from a movie or TV show
-2. **🧠 AI Analysis**: The app calls a Firebase Function that uses Genkit to:
-   - 🔍 Analyze the image for distinctive elements like characters, settings, and visual style
-   - 🎯 Identify the most likely movie or TV show
-   - 🔄 Use the TMDB API to confirm the identification and retrieve additional details
-3. **📱 Result Display**: The frontend displays the identified movie or TV show, along with confidence score, overview, and poster
-
-#### 💬 AI Review Chat
-
-The AI Review Chat allows users to have an interactive conversation about the reviews and general sentiment of a movie or TV show:
-
-1. **❓ Contextual Questions**: Users can ask specific questions like "Is it worth my time?" or "Summarize the reviews"
-2. **🧠 AI Analysis**: The system uses Genkit and Gemini to:
-   - 🔍 Analyze actual user reviews and metadata
-   - 🎭 Synthesize a helpful, conversational response
-   - 💬 Maintain chat history for follow-up questions
-3. **📱 Interactive Interface**: A slide-out chat interface available on every detail page
+  RecsFlow --> TmdbTool --> TMDB
+  RecsFlow --> FSAdmin
+  GuessFn --> TmdbTool
+  TriviaFlow --> TmdbTool
+  ChatFlow --> TMDB
+```
 
 ---
 
-## 🚀 Getting Started
+## How the AI Works with Genkit
 
-### 🧪 Quick Start with Firebase Studio
+All generative AI logic lives in [functions/src/index.ts](functions/src/index.ts), built on **Genkit (`genkit`, `@genkit-ai/google-genai`, `@genkit-ai/firebase`)** with **Firebase Telemetry** (`enableFirebaseTelemetry()`) enabled and exposed via **Firebase Cloud Functions v2** (`onCallGenkit` / `onCall` in `africa-south1`).
 
-**The fastest way to get Nova Reel running:**
+### 1. Genkit Setup & Shared TMDB Tool
+
+Genkit is initialized once with the Google AI plugin and a default Gemini model, alongside a Zod-typed tool (`getTmdbDataTool`) so flows and Gemini tool-calling can fetch live, verifiable TMDB data:
+
+```typescript
+import { genkit } from 'genkit';
+import { enableFirebaseTelemetry } from '@genkit-ai/firebase';
+import { googleAI } from '@genkit-ai/google-genai';
+import { z } from 'zod';
+
+enableFirebaseTelemetry();
+
+const ai = genkit({
+  plugins: [googleAI({ apiKey: process.env.GEMINI_API_KEY })],
+  model: googleAI.model('gemini-2.5-flash'), // Set your preferred Gemini model
+});
+
+export const getTmdbDataTool = ai.defineTool(
+  {
+    name: 'getTmdbData',
+    description: 'Fetches movie or TV show data from TMDB using specific endpoint, ID, or query.',
+    inputSchema: z.object({
+      endpoint: z.string(),
+      id: z.number().optional(),
+      query: z.string().optional(),
+    }),
+    outputSchema: z.any(),
+  },
+  async ({ endpoint, id, query }) => {
+    const url = constructTmdbUrl(endpoint, { id, query });
+    return await executeTmdbRequest(url, 'getTmdbDataTool');
+  }
+);
+```
+
+### 2. The 4 Genkit AI Flows
+
+| Feature | Genkit Flow / Function | How It Works |
+| :--- | :--- | :--- |
+| **For You & Smart Recommendations** | `getRecommendationsFlow` (`onCallGenkit`) | Reads the user's saved `favorites` from Firestore for taste context. In **Smart Recommendations** mode, analyzes the natural-language prompt for mood, genre, themes, and audience; in **For You** mode, recommends new titles while excluding existing favorites. Uses `ai.generate()` with `tools: [getTmdbDataTool]` and strict Zod JSON output (`RecommendationOutputSchema`), then verifies and hydrates every returned `poster_path` and `tmdbId` directly against TMDB before returning. |
+| **Guess the Movie** | `guessMovieFromScreenshot` (`onCall`) + `identifyMovieFromScreenshot` (`ai.defineFlow`) | Accepts a base64 screenshot from the client, uploads it to a temporary path in Firebase Cloud Storage, generates a 15-minute signed URL, and passes it as multimodal `{ media: { url } }` input to Gemini to predict `{ title, type }`. Stage 2 queries TMDB via `getTmdbDataTool` to verify the match, compute a title-similarity confidence score, and enrich poster/overview/year before deleting the temporary file from Storage. |
+| **Trivia Challenge** | `generateTriviaFlow` (`onCallGenkit`) | Fetches full TMDB metadata plus top 10 cast and key crew (*Director*, *Producer*, *Writer*, *Screenplay*) for the chosen title (or genre context), then generates structured, Zod-validated multiple-choice questions (`TriviaFlowOutputSchema`) with difficulty levels, explanations, and estimated duration. |
+| **Review Q&A** | `aiReviewChat` (`onCallGenkit`) | Pulls real TMDB audience reviews and title overview on the server, injects them into a grounded `system` prompt, and appends the client's `chatHistory` + latest user message into `ai.generate({ messages })` for multi-turn sentiment analysis and Q&A. |
+
+### 3. Caching & Resilience Strategy on the Frontend
+
+- **For You Two-Stage Loading + Background Refresh**: On initial visit, the UI renders silent ghost skeletons while checking Firestore (`users/{uid}/recommendations/forYou`). On a cache hit, saved picks slot in with zero layout shift; 1 second later, `ForYouComponent` silently triggers `refreshForYouInBackground()` and either reveals a **`New picks (N)`** button + toast or notifies that picks are already up to date. On a cache miss, the skeleton smoothly expands to show the animated Nova Reel camera while Gemini generates fresh picks.
+- **Self-Healing Posters**: If any cached or AI-generated recommendation has a broken or missing TMDB `poster_path`, `MediaCardComponent` automatically resolves the verified poster via TMDB details or search and fades it in cleanly.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | Angular 20 (Standalone Components, Signals, SSR & Prerendering), SCSS Design Tokens, RxJS, AngularFire 20 |
+| **Backend & AI** | Firebase Cloud Functions v2 (Node 22), Genkit (`^1.15.0`), `@genkit-ai/google-genai`, `@genkit-ai/firebase`, Zod |
+| **Data & Auth** | Firebase Authentication (Google), Cloud Firestore, Firebase Storage, TMDB REST API v3 |
+| **Hosting & SEO** | Firebase Hosting (with PR Preview Channels & SSR Open Graph meta-tag injection) |
+
+---
+
+## Getting Started
+
+### Quick Start with Firebase Studio
 
 <div align="center">
 
@@ -167,532 +231,125 @@ The AI Review Chat allows users to have an interactive conversation about the re
   </picture>
 </a>
 
-*Click above to launch Nova Reel in Firebase Studio*
-
 </div>
 
-**After launching:**
+### Prerequisites
 
-1. **📂 Open Terminal** - Navigate to the Terminal tab in Firebase Studio
-2. **📦 Install Dependencies** - Run these commands one by one:
-   ```bash
-   npm install
-   cd functions
-   npm install
-   cd ..
-   ```
+- **Node.js 22+** (required by `functions/package.json`)
+- **Firebase CLI** (`npm install -g firebase-tools`)
+- A **Firebase project on the Blaze plan** (required for Cloud Functions v2 & Secret Manager)
+- A **TMDB API Read Access Token** (Bearer Token from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api))
+- A **Gemini API Key** (from [Google AI Studio](https://aistudio.google.com/app/apikey))
 
 ---
 
-## ⚙️ Configuration Guide
+## Configuration & Setup
 
-> **💡 Complete Setup Guide** - Follow these steps to configure Firebase and required APIs for Nova Reel.
+### 1. Install Dependencies
 
+```bash
+npm install
+npm --prefix functions install
+```
 
-## 🏗️ Step 1: Create Firebase Project</b>
+### 2. Create & Link Your Firebase Project
 
-### Firebase Console Setup
-
-1. **🌐 Open Firebase Console**
-   - Navigate to [Firebase Console](https://console.firebase.google.com/)
-
-2. **➕ Create New Project**
-   - Click "Create a new Firebase project"
-   - Enter project name: `nova-reel-app` (or your preferred name)
-   - Google Analytics is optional, so no need to enable it
-
-3. **💳 Upgrade to Blaze Plan** ⚠️ **Required for AI Features**
-   - Locate billing section in bottom-left sidebar
-   - Click "Upgrade" next to Spark plan
-   - Select "Pay as you Go - Blaze Plan"
-   - Choose "Google Cloud Platform Trial Billing Account" 
-   - Set budget alert (e.g., $2 USD)
-   - Click "Link Cloud Billing Account"
-
-### Step 2: Enable Required APIs ☁️
-
-Your Firebase project needs certain Google Cloud APIs enabled:
-
-1. **Go to Google Cloud Console:**
-   - Visit the [Google Cloud Console](https://console.cloud.google.com/)
-   - Make sure your Firebase project is selected in the project dropdown
-   - Click on "Dashboard" to see the project's overview page
-2. **Enable the Secret Manager API:**
-   - In the left sidebar, go to "APIs & Services" > "Library"
-   - Search for "Secret Manager API"
-   - Click on it and press "Enable"
-   
-> **Note:** Other APIs (Cloud Functions, Vertex AI, etc.) are automatically enabled when you deploy Firebase Functions.
-
-### Step 3: Install and Setup Firebase CLI 🛠️
-
-> **📝 Note for Firebase Studio users:** Skip the CLI installation step and go directly to logging in.
-
-1. **Install Firebase CLI** (skip if using Firebase Studio):
-   ```bash
-   npm install -g firebase-tools
-   ```
-
-2. **Log in to Firebase:**
+1. Create a project in the [Firebase Console](https://console.firebase.google.com/) and upgrade to the **Blaze** plan.
+2. Enable the following Firebase services in the Console:
+   - **Authentication** -> Enable **Google** sign-in provider.
+   - **Firestore Database** -> Create a default database (Standard Edition).
+   - **Storage** -> Enable Firebase Storage (used temporarily by **Guess the Movie** for signed frame analysis).
+3. Enable **Secret Manager API** in the [Google Cloud Console](https://console.cloud.google.com/) for your project.
+4. Log in and link the project:
    ```bash
    firebase login
+   firebase use YOUR_PROJECT_ID
    ```
-   
-3. In the terminal, you will be prompted to enter to visit a URL to authenticate using an authorization code. 
-4. Open the URL, select the same Google account you used to create the Firebase project. 
-5. Click the "Yes, I just ran this command" button. 
-6. The second step shows you a session code that should tally with the one seen back in your project's terminal. Click "Yes". 
-7. In Step 3, copy the code and paste it into the terminal.
 
-### Step 4: Link Your Firebase Project 🔄
+### 3. Configure Angular Environment Files
 
-You need to make sure your project is linked correctly:
+Register a Web App in Firebase Console (**Project settings -> Your apps**) and update both `src/environments/environment.ts` and `src/environments/environment.development.ts`:
 
-**Method 1: Using Firebase CLI (Recommended)**
+```typescript
+export const environment = {
+  production: true, // false in environment.development.ts
+  siteUrl: 'https://your-project.web.app',
+  firebaseConfig: {
+    apiKey: 'your-api-key',
+    authDomain: 'your-project.firebaseapp.com',
+    projectId: 'your-project-id',
+    storageBucket: 'your-project.firebasestorage.app',
+    messagingSenderId: '123456789',
+    appId: 'your-app-id',
+    measurementId: 'your-measurement-id',
+  },
+};
+```
 
-Set your Firebase project as the default:
+> **Note:** Cloud Functions are configured in region `africa-south1` in both `src/app/app.config.ts` and `functions/src/index.ts`. If you change regions, update both places to match.
+
+### 4. Set Firebase Secrets & Local Env
+
+Set your TMDB Bearer Token and Gemini API key in Firebase Secret Manager:
+
 ```bash
-firebase use YOUR_PROJECT_ID
-```
-> Replace `YOUR_PROJECT_ID` with your actual Firebase project ID (you can find this in the Firebase Console URL or project settings).
-
-**Method 2: Manual Configuration**
-
-If the CLI method doesn't work, you can edit the `.firebaserc` file manually:
-
-1. Open `.firebaserc` in your project root directory
-2. Update it to match your project ID:
-   ```json
-   {
-     "projects": {
-       "default": "YOUR_PROJECT_ID"
-     }
-   }
-   ```
-
-> **💡 Tip:** You can verify your project is linked correctly by running `firebase projects:list` to see your available projects.
-
-### Step 5: Configure Firebase Services
-   ```bash
-   firebase init
-   ```
-Configure Firebase services when prompted:
-   - **Select services:** Choose "Functions" and "Firestore" (use space to select, enter to confirm)
-   - **Select a location for your Firestore database:** Choose a region closer to your users
-   - **Firestore Rules:** Accept the default `firestore.rules` file
-   - **Firestore Indexes:** Accept the default `firestore.indexes.json` file
-   - **Initialize or overwrite:** When asked to either initialize or overwrite the codebase, select "Overwrite"
-   - **Language for Functions:** Select "TypeScript"
-   - **ESLint:** Choose "No" (you can always enable it later if needed)
-   - **⚠️ Important:** When asked to overwrite existing files, select "No" to preserve the project code
-   - **Install dependencies:** Choose "Yes"
-
-### Step 6: Configure Firebase Web App 🔥
-
-Now you need to register a web app in Firebase and get the configuration:
-
-1. **Register your web app:**
-   - Go to [Firebase Console](https://console.firebase.google.com/) and select your project
-   - Click the gear icon (⚙️) next to "Project Overview" → "Project settings"
-   - Scroll to "Your apps" section
-   - If you don't have a web app yet, click "Add app" → Web icon (`</>`)
-   - Give your app a name (e.g., "Nova Reel Web App")
-   - Check the Firebase Hosting box
-   - Click "Register app"
-
-2. **Get your Firebase configuration:**
-   - In the "Add Firebase SDK" step, copy the configuration object (it looks like this):
-   ```javascript
-   {
-     apiKey: "your-api-key-here",
-     authDomain: "your-project.firebaseapp.com",
-     projectId: "your-project-id",
-     storageBucket: "your-project.appspot.com",
-     messagingSenderId: "123456789",
-     appId: "your-app-id",
-     measurementId: "your-measurement-id"
-   }
-   ```
-
-3. **Update your environment files:**
-   
-   Open both environment files and replace the `firebaseConfig` object with your own:
-   
-   **For `src/environments/environment.ts` (production):**
-   ```typescript
-   export const environment = {
-     production: true,
-     firebaseConfig: {
-       // Paste your Firebase config here
-       apiKey: "your-api-key-here",
-       authDomain: "your-project.firebaseapp.com",
-       projectId: "your-project-id",
-       storageBucket: "your-project.appspot.com",
-       messagingSenderId: "123456789",
-       appId: "your-app-id",
-       measurementId: "your-measurement-id"
-     }
-   };
-   ```
-   
-   **For `src/environments/environment.development.ts` (development):**
-   ```typescript
-   export const environment = {
-     production: false,
-     firebaseConfig: {
-       // Same Firebase config as above
-     }
-   };
-   ```
-   Click "Continue to console" to continue.
-
-## Firebase Authentication Setup
-
-### Step 7: Enable Authentication
-- Click the "Build" dropdown in the sidebar
-- Select "Authentication"
-- Click "Get started"
-- Select "Google"
-- Toggle the "Enable" switch
-- Provide a support email address
-- Click "Save"
-
-##  Firebase Firestore Database
-
-### Step 8: Enable Firestore Database
-- Click the "Build" dropdown in the sidebar
-- Select "Firestore Database"
-- Click "Create database"
-- Select "Standard Edition"
-- You can leave the database ID as "default"
-- Select the closest location to your users
-- Click "Next"
-- Select "Start in test mode"
-- Click "Create"
-
-## 🔐 API Keys Setup
-
-### Step 9: Get TMDB API Key 🎬
-
-Nova Reel uses The Movie Database (TMDB) API to fetch movie and TV show data:
-
-1. **Create TMDB Account:**
-   - Go to [TMDB](https://www.themoviedb.org/)
-   - Sign up for a new account or log in if you already have one
-
-2. **Request API Access:**
-   - Click your profile avatar → Settings → API
-   - Click "Request an API Key" → "Developer"
-   - Fill out the application form (you can mention this is for learning/personal use)
-   - Accept the terms of use
-
-3. **Get Your Bearer Token:**
-   - Once approved, go back to Settings → API
-   - Copy your **API Read Access Token** (this is your Bearer Token)
-   - It starts with "eyJ..." and is quite long
-
-### Step 10: Set Up API Keys as Firebase Secrets 🔑
-
-1. **Set TMDB API Key:**
-   ```bash
-   cd functions
-   firebase functions:secrets:set TMDB_API_BEARER_TOKEN
-   ```
-   When prompted, paste your TMDB Bearer Token. The input is masked so you won't see the pasted token but it will be there. Just paste ONCE!
-
-2. **Set Gemini API Key:**
-   ```bash
-   firebase functions:secrets:set GEMINI_API_KEY
-   ```
-   When prompted, paste your Gemini API key.
-   
-   > **📝 How to get Gemini API Key:** Go to [Google AI Studio](https://aistudio.google.com/app/apikey), create an API key by attaching to a project, and copy it. The input is masked, so you won't see the pasted key, but it will be there. Just paste ONCE!
-
-4. **Create local environment file (for development):**
-   ```bash
-   echo "GEMINI_API_KEY=your_actual_gemini_api_key_here" > .env
-   cd ..
-   ```
-   Replace `your_actual_gemini_api_key_here` with your actual Gemini API key.
-
-## 🚀 Deployment and Running
-
-### Step 11: Deploy and Run Your Application
-
-1. **Deploy Firebase Functions:**
-   ```bash
-   firebase deploy --only functions
-   ```
-   This will deploy your backend functions to Firebase.
-
-2. **Run the application locally:**
-   ```bash
-   cd ..
-   ng serve
-   ```
-   Your app will be available at `http://localhost:4200`. However, on Firebase Studio, hold Ctrl+Click on the localhost URL to open it in a new tab.
-
-3. **Build for production (optional):**
-   ```bash
-   ng build
-   firebase deploy --only hosting
-   ```
-
-> **🎉 Congratulations!** Your Nova Reel app should now be running with full AI-powered movie recommendations!
-
-## 🧠 Building an AI Recommendation Engine with Genkit
-
-Nova Reel demonstrates how to build an AI recommendation engine using Genkit. Here's how it works:
-
-### 1️⃣ Setting Up Genkit
-
-In the Firebase Functions (`functions/src/index.ts`), Genkit is configured with the Gemini model:
-
-```typescript
-// Configure Genkit
-const ai = genkit({
-  plugins: [
-    googleAI({apiKey: process.env.GEMINI_API_KEY }),
-  ],
-  model: googleAI.model('gemini-3-flash-preview'), // Specify your Gemini model
-});
+firebase functions:secrets:set TMDB_API_BEARER_TOKEN
+firebase functions:secrets:set GEMINI_API_KEY
 ```
 
-### 2️⃣ Creating a Custom Tool for TMDB Data
+For local Functions development/emulation, create `functions/.env`:
 
-A custom tool is defined to allow the AI to fetch movie and TV show data from TMDB:
-
-```typescript
-export const getTmdbDataTool = ai.defineTool(
-  {
-    name: 'getTmdbData',
-    description: 'Fetches movie or TV show data from TMDB using specific endpoint, ID, or query.',
-    inputSchema: z.object({
-      endpoint: z.string().describe('TMDB API endpoint (e.g., "movie", "tv", "search/movie")'),
-      id: z.number().optional().describe('ID for specific movie/TV show'),
-      query: z.string().optional().describe('Search query string'),
-    }),
-    outputSchema: z.any().describe('JSON data from TMDB API response'),
-  },
-  async ({ endpoint, id, query }) => {
-    const url = constructTmdbUrl(endpoint, { id, query });
-    return await executeTmdbRequest(url, 'getTmdbDataTool');
-  }
-);
+```bash
+echo "GEMINI_API_KEY=your_actual_gemini_api_key_here" > functions/.env
 ```
 
-### 3️⃣ Defining the Recommendation Flow
+### 5. Deploy Functions & Run Locally
 
-A Genkit flow is defined to handle the recommendation process:
+```bash
+# 1. Build and deploy Cloud Functions (includes all Genkit flows + TMDB proxy)
+npm --prefix functions run build
+firebase deploy --only functions
 
-```typescript
-export const _getRecommendationsFlowLogic = ai.defineFlow(
-  {
-    name: 'getRecommendationsFlow',
-    inputSchema: RecommendationInputSchema,
-    outputSchema: RecommendationOutputSchema,
-  },
-  async (input) => {
-    // Fetch user's favorite movies/tv shows from Firestore
-    const userFavoritesRef = db.collection('users').doc(input.userId).collection('favorites');
-    const favoritesSnapshot = await userFavoritesRef.get();
-    const favoriteItems = favoritesSnapshot.docs.map(doc => doc.data());
-
-    // Prepare context for the AI from user favorites
-    let favoritesContext = favoriteItems.map(item =>
-      `${item['type'] === 'movie' ? 'Movie' : 'TV Show'}: ${item['title']} (TMDB ID: ${item['tmdbId']})`
-    ).join('; ');
-
-    // Generate recommendations using the AI model
-    const { output } = await ai.generate({
-      tools: [getTmdbDataTool], // Make the TMDB data tool available to the model
-      prompt: `
-        You are a highly intelligent movie and TV show recommendation assistant.
-        The user has a list of favorite movies and TV shows.
-        User's favorites: ${favoritesContext}
-
-        Based on these favorites, recommend ${input.count} additional movies or TV shows that the user might enjoy.
-        Consider their genres, actors, directors, themes, and overall vibe.
-        Prioritize items with high TMDB ratings.
-        Avoid recommending any of the items already in the user's favorites list.
-        
-        For each recommendation, provide the title, whether it's a "movie" or "tv" show, its TMDB ID, 
-        a brief overview, and its poster path.
-        
-        Explain your reasoning briefly after the recommendations.
-      `,
-      output: {
-        format: 'json',
-        schema: RecommendationOutputSchema,
-      },
-    });
-
-    return output || { recommendations: [], reasoning: 'Unable to generate recommendations.' };
-  }
-);
+# 2. Start the Angular SSR development server at http://localhost:4200
+npm start
 ```
-
-### 4️⃣ Exposing the Flow as a Firebase Function
-
-The flow is exposed as a callable Firebase Function:
-
-```typescript
-export const getRecommendationsFlow = onCallGenkit(
-  {
-    secrets: [TMDB_BEARER_TOKEN],
-    region: 'africa-south1',
-    cors: true,
-  },
-  _getRecommendationsFlowLogic
-);
-```
-
-### 5️⃣ Calling the Function from the Frontend
-
-In the frontend (`src/app/services/media/media.service.ts`), the function is called to get recommendations:
-
-```typescript
-async getAiRecommendationsData(count: number = 5): Promise<AiRecommendationResponse> {
-  const userId = this.authService.getUserId();
-  if (!userId) {
-    throw new Error('User must be authenticated to get AI recommendations');
-  }
-
-  const callableGetRecommendations = httpsCallable(this.functions, 'getRecommendationsFlow');
-  try {
-    const result = await callableGetRecommendations({
-      userId: userId,
-      count: count
-    });
-    return result.data as AiRecommendationResponse;
-  } catch (error: any) {
-    console.error('Error fetching AI recommendations from Cloud Function:', error);
-    throw error;
-  }
-}
-```
-
-### 6️⃣ Displaying Recommendations
-
-The recommendations are displayed in the "For You" tab of the landing page, along with the AI's reasoning for the recommendations.
 
 ---
 
-## 📖 User Guide
+## Development Scripts
 
-### 🧭 Navigation Overview
+| Command | Description |
+| :--- | :--- |
+| `npm start` | Runs Angular dev server with SSR at `http://localhost:4200` |
+| `npm run build` | Builds browser + SSR bundles and prerenders static routes into `dist/nova-reel` |
+| `npm run serve:ssr:nova-reel` | Serves the production SSR Express app locally on port `4000` |
+| `npm test` | Runs unit tests via Karma |
+| `npm --prefix functions run build` | Compiles Firebase Cloud Functions & Genkit TypeScript (`functions/lib/`) |
+| `firebase deploy --only functions` | Deploys Cloud Functions and Genkit flows |
+| `firebase deploy --only hosting` | Deploys built Angular app to Firebase Hosting |
+
+---
+
+## Navigation Overview
+
+| Route / Tab | Description |
+| :--- | :--- |
+| `/` (`Discover`) | Hero spotlight, **Movies** / **TV Shows** / **Favorites** segmented picker, category filters, and search |
+| `/?tab=For You` | Personalized AI picks from your favorites with Firestore cache + background refresh |
+| `/?tab=Smart Recommendations` | Natural-language AI movie & TV discovery with saved prompt history |
+| `/?tab=Guess the Movie` | Upload a screenshot to identify the title with Gemini multimodal vision |
+| `/details/:type/:id` | Full title page with trailer player, watch providers, cast modal, Trivia trigger, and Review Q&A |
+| `/watchlist` & `/shared-watchlist` | Manage your personal watchlist and share encoded watchlist links |
+| `/trivia` & `/trivia-history` | Timed AI trivia challenges and past session analytics |
+
+---
+
+## Resources
 
 <div align="center">
-
-| Tab | Feature | Description |
-|-----|---------|-------------|
-| 🎥 | **Movies** | Browse trending, popular, top-rated & upcoming |
-| 📺 | **TV Shows** | Explore popular, top-rated & currently airing |
-| 📋 | **Watchlist** | Manage and share your personal watchlist |
-| ⭐ | **Favorites** | Quick access to your saved content |
-| 🎯 | **For You** | Personalized AI recommendations |
-| 🤖 | **Smart Recs** | Natural language query recommendations |
-| 🎬 | **Guess Movie** | Screenshot identification game |
-| 🧠 | **Trivia** | Timed knowledge challenges & history |
-
-</div>
-
-### 🔧 How to Use Each Feature
-
-#### 🔍 Browsing Content
-- Use the "Movies" and "TV Shows" tabs to browse trending content
-- Filter by categories using the category buttons (Popular, Top Rated, etc.)
-- Use the search bar to find specific titles with real-time results
-- Navigate through pages using the pagination controls
-
-#### ⭐ Managing Favorites & Watchlist
-- Click on any movie or TV show to view detailed information
-- Click the "Add to Favorites" or "Add to Watchlist" button on any detail page
-- Access your favorites and watchlist in their respective tabs
-- Share your entire watchlist by clicking the "Share Watchlist" button in the Watchlist tab
-
-#### 💬 AI Review Chat
-- Click the floating chat bubble on any movie or TV show detail page
-- Use quick prompts or type your own questions about the media
-- Get instant AI-powered summaries and insights from user reviews
-
-#### 🤖 Smart Recommendations
-- Navigate to the "Smart Recommendations" tab
-- Describe what you want to watch in natural language (e.g., "I want something thrilling and suspenseful")
-- Click "Get Smart Recommendations" to receive AI-powered suggestions
-- View the reasoning behind each recommendation
-
-#### 🎯 For You Recommendations
-- Navigate to the "For You" tab to see personalized recommendations
-- Recommendations are automatically generated based on your favorites
-- Click "Refresh Recommendations" to get new suggestions
-- View detailed explanations for why each item was recommended
-
-#### 🎬 Guess the Movie Game
-- Navigate to the "Guess the Movie" tab for an interactive experience
-- Upload a screenshot from any movie or TV show
-- Let the AI analyze and identify the content
-- View confidence scores and detailed information about identified content
-
-#### 🧠 Trivia Challenge
-- Select any movie or TV show from the browse tabs or search results
-- Click the "Trivia Challenge" button on the movie/TV show detail page
-- Answer timed trivia questions (30 seconds per question) about the selected content
-- Track your score and performance throughout the challenge
-- View your final results and statistics when the game is complete
-- Access your **Trivia History** from the profile menu to see all your past scores and performance levels over time
-- Challenge yourself again or try trivia for different movies and shows
-
----
-
-## 🛠️ Development
-
-<table>
-<tr>
-<td width="50%">
-
-### 🏃‍♂️ **Development Server**
-```bash
-ng serve
-```
-*Starts local dev server at `http://localhost:4200`*
-
-### 🏗️ **Production Build**
-```bash
-ng build
-```
-*Creates optimized build in `dist/` folder*
-
-</td>
-<td width="50%">
-
-### 🧪 **Run Tests**
-```bash
-ng test
-```
-*Executes unit tests via Karma*
-
-### 🚀 **Deploy to Firebase**
-```bash
-firebase deploy
-```
-*Deploys both functions and hosting*
-
-</td>
-</tr>
-</table>
-
----
-
-## 📚 Resources & Documentation
-
-<div align="center">
-
-### 🔗 **Quick Links**
 
 [![Genkit Docs](https://img.shields.io/badge/Genkit-Documentation-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://genkit.dev/)
 [![Firebase Docs](https://img.shields.io/badge/Firebase-Documentation-039BE5?style=for-the-badge&logo=firebase&logoColor=white)](https://firebase.google.com/docs)
-
 [![Angular Docs](https://img.shields.io/badge/Angular-Documentation-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/overview)
 [![TMDB API](https://img.shields.io/badge/TMDB-API%20Docs-01B4E4?style=for-the-badge&logo=themoviedatabase&logoColor=white)](https://developer.themoviedb.org/docs/getting-started)
 
@@ -702,14 +359,8 @@ firebase deploy
 
 <div align="center">
 
-## 📄 License
+**MIT License** — See the [LICENSE](LICENSE) file for details.
 
-**MIT License** - See the [LICENSE](LICENSE) file for details.
-
----
-
-### 🌟 **Star this project if you found it helpful!**
-
-*Made with ❤️ using Angular, Firebase, Genkit and Gemini*
+*Movie and TV metadata provided by [TMDB](https://www.themoviedb.org/). Built with Angular, Firebase, Genkit, and Gemini.*
 
 </div>
