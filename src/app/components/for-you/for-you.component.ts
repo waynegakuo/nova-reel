@@ -35,6 +35,7 @@ export class ForYouComponent implements OnInit, OnChanges, OnDestroy {
   showNewRecommendationsButton = false;
   newRecommendationsCount = 0;
   isBackgroundRefreshing = false;
+  loadingPhase: 'idle' | 'cache' | 'generating' = 'cache';
 
   private autoRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   private hasScheduledAutoRefresh = false;
@@ -63,6 +64,12 @@ export class ForYouComponent implements OnInit, OnChanges, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(refreshing => {
         this.isBackgroundRefreshing = refreshing;
+      });
+
+    this.mediaService.forYouLoadingPhase
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(phase => {
+        this.loadingPhase = phase;
       });
 
     this.scheduleBackgroundRefreshIfCached();

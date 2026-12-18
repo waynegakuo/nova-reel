@@ -51,6 +51,7 @@ export class MediaService {
   // New recommendations notification system
   private newRecommendationsAvailable$ = new Subject<AiRecommendation[]>();
   private isRefreshingForYou$ = new BehaviorSubject<boolean>(false);
+  private forYouLoadingPhase$ = new BehaviorSubject<'idle' | 'cache' | 'generating'>('idle');
   private pendingNewRecommendations: AiRecommendation[] = [];
   private pendingNewReasoning: string = '';
   private lastForYouFreshFetchAt: number = 0;
@@ -859,20 +860,26 @@ export class MediaService {
         // Only proceed when refresh is triggered
         switchMap(() => {
           return new Observable<AiRecommendationResponse>(observer => {
+            // Stage 1: checking Firestore cache (silent ghost skeletons)
+            this.forYouLoadingPhase$.next(forceRefresh ? 'generating' : 'cache');
+
             // First, try to get cached recommendations from Firestore
             this.getForYouRecommendationsFromFirestore(userId)
               .then((cachedRecommendations) => {
                 if (cachedRecommendations && !forceRefresh) {
-                  // Return cached data from Firestore immediately; ForYouComponent schedules the 1s background refresh
+                  // Cache HIT: return cached data immediately; ForYouComponent schedules the 1s background refresh
                   console.log('Using cached For You recommendations from Firestore');
+                  this.forYouLoadingPhase$.next('idle');
                   observer.next(cachedRecommendations);
                   observer.complete();
                 } else {
-                  // No cached data or forced refresh - fetch from AI
+                  // Stage 2 (Cache MISS or forced refresh): smoothly transition to AI generating state
                   console.log('Fetching fresh For You recommendations from AI');
+                  this.forYouLoadingPhase$.next('generating');
                   this.getAiRecommendationsData(count)
                     .then((response) => {
                       this.lastForYouFreshFetchAt = Date.now();
+                      this.forYouLoadingPhase$.next('idle');
                       // Save the new recommendations to Firestore for future use
                       this.saveForYouRecommendationsToFirestore(userId, response);
                       observer.next(response);
@@ -880,21 +887,26 @@ export class MediaService {
                     })
                     .catch(error => {
                       console.error('Error fetching AI recommendations:', error);
+                      this.forYouLoadingPhase$.next('idle');
                       observer.error(error);
                     });
                 }
               })
               .catch(error => {
                 console.error('Error checking Firestore cache, falling back to AI:', error);
+                this.forYouLoadingPhase$.next('generating');
                 // If Firestore fails, fall back to AI call
                 this.getAiRecommendationsData(count)
                   .then((response) => {
+                    this.lastForYouFreshFetchAt = Date.now();
+                    this.forYouLoadingPhase$.next('idle');
                     this.saveForYouRecommendationsToFirestore(userId, response);
                     observer.next(response);
                     observer.complete();
                   })
                   .catch(aiError => {
                     console.error('Error fetching AI recommendations:', aiError);
+                    this.forYouLoadingPhase$.next('idle');
                     observer.error(aiError);
                   });
               });
@@ -925,6 +937,16 @@ export class MediaService {
    */
   get newRecommendationsAvailable(): Observable<AiRecommendation[]> {
     return this.newRecommendationsAvailable$.asObservable();
+  }
+
+  /**
+   * Observable indicating the current For You initial loading phase:
+   * - 'cache': checking Firestore for existing cached picks (silent ghost skeletons)
+   * - 'generating': cache miss, generating fresh picks via Gemini AI
+   * - 'idle': not in initial loading
+   */
+  get forYouLoadingPhase(): Observable<'idle' | 'cache' | 'generating'> {
+    return this.forYouLoadingPhase$.asObservable();
   }
 
   /**
