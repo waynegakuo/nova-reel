@@ -1,26 +1,23 @@
 import { Component, Input, Output, EventEmitter, inject, OnInit, OnDestroy } from '@angular/core';
-
-import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
-import { TruncatedTextComponent } from '../../shared/components/truncated-text/truncated-text.component';
-import { AiRecommendation } from '../../models/ai-recommendations.model';
-import { MediaService } from '../../services/media/media.service';
-import { MovieDetails, TvShowDetails } from '../../models/media-details.model';
 import { Subject, takeUntil } from 'rxjs';
 import { Analytics, logEvent } from '@angular/fire/analytics';
+import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
+import { TruncatedTextComponent } from '../../shared/components/truncated-text/truncated-text.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { AiRecommendation } from '../../models/ai-recommendations.model';
+import { MediaService } from '../../services/media/media.service';
 
 @Component({
   selector: 'app-for-you',
-  imports: [
-    MediaCardComponent,
-    TruncatedTextComponent
-],
+  standalone: true,
+  imports: [MediaCardComponent, TruncatedTextComponent, IconComponent],
   templateUrl: './for-you.component.html',
   styleUrl: './for-you.component.scss'
 })
 export class ForYouComponent implements OnInit, OnDestroy {
-  private mediaService = inject(MediaService);
-  private destroy$ = new Subject<void>();
-  private analytics = inject(Analytics);
+  private readonly mediaService = inject(MediaService);
+  private readonly destroy$ = new Subject<void>();
+  private readonly analytics = inject(Analytics);
 
   @Input() forYouRecommendations: AiRecommendation[] = [];
   @Input() forYouRecommendationReasoning: string | null = null;
@@ -29,14 +26,12 @@ export class ForYouComponent implements OnInit, OnDestroy {
 
   @Output() loadAiRecommendations = new EventEmitter<boolean>();
   @Output() shareMedia = new EventEmitter<any>();
-  @Output() applyNewRecommendations = new EventEmitter<{ recommendations: AiRecommendation[], reasoning: string }>();
+  @Output() applyNewRecommendations = new EventEmitter<{ recommendations: AiRecommendation[]; reasoning: string }>();
 
-  // New recommendations notification system
   showNewRecommendationsButton = false;
   newRecommendationsCount = 0;
 
   ngOnInit(): void {
-    // Subscribe to new recommendations notifications
     this.mediaService.newRecommendationsAvailable
       .pipe(takeUntil(this.destroy$))
       .subscribe(newRecommendations => {
@@ -59,8 +54,6 @@ export class ForYouComponent implements OnInit, OnDestroy {
     const updatedData = this.mediaService.applyNewRecommendations(this.forYouRecommendations);
     this.applyNewRecommendations.emit(updatedData);
     logEvent(this.analytics, 'apply_new_for_you_recommendations', { count: this.newRecommendationsCount });
-
-    // Hide the notification button
     this.showNewRecommendationsButton = false;
     this.newRecommendationsCount = 0;
   }
@@ -69,5 +62,4 @@ export class ForYouComponent implements OnInit, OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
   }
-
 }

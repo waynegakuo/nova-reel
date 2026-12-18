@@ -1,23 +1,22 @@
-<!-- Loading indicator -->
 @if (isLoading) {
   <div class="loading-container">
     <div class="loading-spinner"></div>
-    <p>Loading...</p>
+    <p>Loading favorites...</p>
   </div>
 }
 
-<!-- Error message -->
 @if (error) {
   <div class="error-container">
     <p>{{ error }}</p>
   </div>
 }
 
-<!-- Favorites tab content -->
 @if (!isLoading && !error) {
   @if (favorites.length === 0) {
-    <div class="favorites-placeholder">
-      <p>You haven't added any favorites yet</p>
+    <div class="empty-state">
+      <app-icon name="heart" [size]="36"></app-icon>
+      <h3>No favorites yet</h3>
+      <p>Save movies and TV shows you love to access them here and tailor your For You picks.</p>
     </div>
   } @else {
     <app-media-grid

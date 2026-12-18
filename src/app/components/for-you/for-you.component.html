@@ -1,43 +1,51 @@
-<!-- Loading indicator -->
 @if (isLoading) {
-  <div class="loading-container fade-in">
+  <div class="loading-container">
     <div class="loading-spinner"></div>
-    <p>Loading...</p>
+    <p>Curating recommendations from your favorites...</p>
   </div>
 }
 
-<!-- Error message -->
 @if (error) {
-  <div class="error-container fade-in">
+  <div class="error-container">
     <p>{{ error }}</p>
   </div>
 }
 
-<!-- For You AI Recommendations content -->
 @if (!isLoading && !error) {
-  <div class="recommendations-container">
+  <div class="for-you-section">
+    <div class="section-top">
+      <div>
+        <h2>For You</h2>
+        <p class="section-sub">Personalized picks based on your saved favorites</p>
+      </div>
+      <div class="section-actions">
+        @if (showNewRecommendationsButton) {
+          <button type="button" class="btn btn-primary btn-small" (click)="onApplyNewRecommendations()">
+            New picks ({{ newRecommendationsCount }})
+          </button>
+        }
+        @if (forYouRecommendations.length > 0) {
+          <button type="button" class="btn btn-secondary btn-small" (click)="onRefreshRecommendations()">
+            <app-icon name="refresh-cw" [size]="14"></app-icon>
+            Refresh
+          </button>
+        }
+      </div>
+    </div>
+
     @if (forYouRecommendations.length === 0) {
-      <div class="recommendations-placeholder">
-        <p>No personalized recommendations available yet.</p>
-        <p>Add some favorites to get recommendations based on your viewing history!</p>
+      <div class="empty-state">
+        <app-icon name="film" [size]="36"></app-icon>
+        <h3>No recommendations yet</h3>
+        <p>Add a few movies or TV shows to your favorites and we'll curate tailored picks here.</p>
       </div>
     } @else {
-      <!-- New Recommendations Notification Button -->
-      @if (showNewRecommendationsButton) {
-        <div class="new-recommendations-notification">
-          <button
-            class="btn btn-success new-recommendations-btn"
-            (click)="onApplyNewRecommendations()"
-          >
-            <span class="material-icons">new_releases</span>
-            New Recommendations ({{ newRecommendationsCount }})
-          </button>
-        </div>
-      }
-
       @if (forYouRecommendationReasoning) {
-        <div class="recommendation-reasoning fade-in">
-          <h3>Why we think you'll like these:</h3>
+        <div class="reasoning-note">
+          <div class="reasoning-title">
+            <app-icon name="info" [size]="15"></app-icon>
+            <span>Why these match your taste</span>
+          </div>
           <app-truncated-text
             [text]="forYouRecommendationReasoning || ''"
             [maxLines]="6">
@@ -45,11 +53,30 @@
         </div>
       }
 
-      <div class="media-grid fade-in-stagger">
+      <div class="media-grid">
         @for (recommendation of forYouRecommendations; track recommendation.tmdbId) {
-          <div class="media-card-wrapper slide-in-fade">
-            <app-media-card
-              [item]="{
+          <app-media-card
+            [item]="{
+              id: recommendation.tmdbId,
+              title: recommendation.title,
+              name: recommendation.title,
+              overview: recommendation.overview,
+              poster_path: recommendation.poster_path.startsWith('/') ? recommendation.poster_path : '/' + recommendation.poster_path,
+              backdrop_path: '',
+              vote_average: recommendation.vote_average,
+              popularity: 0,
+              vote_count: 0,
+              genre_ids: [],
+              adult: false,
+              original_language: '',
+              release_date: recommendation.release_date,
+              first_air_date: recommendation.release_date,
+              origin_country: [],
+              original_name: recommendation.title
+            }"
+            [type]="recommendation.type === 'movie' ? 'movie' : 'tvshow'"
+            (share)="onShareMedia({
+              item: {
                 id: recommendation.tmdbId,
                 title: recommendation.title,
                 name: recommendation.title,
@@ -66,38 +93,11 @@
                 first_air_date: recommendation.release_date,
                 origin_country: [],
                 original_name: recommendation.title
-              }"
-              [type]="recommendation.type === 'movie' ? 'movie' : 'tvshow'"
-              (share)="onShareMedia({
-                item: {
-                  id: recommendation.tmdbId,
-                  title: recommendation.title,
-                  name: recommendation.title,
-                  overview: recommendation.overview,
-                  poster_path: recommendation.poster_path.startsWith('/') ? recommendation.poster_path : '/' + recommendation.poster_path,
-                  backdrop_path: '',
-                  vote_average: 0,
-                  popularity: 0,
-                  vote_count: 0,
-                  genre_ids: [],
-                  adult: false,
-                  original_language: '',
-                  release_date: '',
-                  first_air_date: '',
-                  origin_country: [],
-                  original_name: recommendation.title
-                },
-                type: recommendation.type
-              })">
-            </app-media-card>
-          </div>
+              },
+              type: recommendation.type
+            })">
+          </app-media-card>
         }
-      </div>
-
-      <div class="refresh-recommendations">
-        <button class="btn btn-primary" (click)="onRefreshRecommendations()">
-          Refresh Recommendations
-        </button>
       </div>
     }
   </div>

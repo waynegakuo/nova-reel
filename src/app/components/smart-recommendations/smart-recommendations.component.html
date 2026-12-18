@@ -1,174 +1,169 @@
-<!-- Loading indicator -->
 @if (isLoading) {
   <div class="loading-container">
     <div class="loading-spinner"></div>
-    <p>Loading...</p>
+    <p>Finding tailored recommendations...</p>
   </div>
 }
 
-<!-- Error message -->
 @if (error) {
   <div class="error-container">
     <p>{{ error }}</p>
   </div>
 }
 
-<!-- Smart Recommendations content -->
 @if (!isLoading && !error) {
-  <div class="recommendations-container">
-    <!-- Recent History Section (integrated within Smart Recommendations) -->
-    @if (recommendationHistory.length > 0 && !smartRecommendations.length) {
-      <div class="history-section" [class.collapsed]="!showHistory">
-        <div class="history-toggle-header">
+  <div class="smart-recs-section">
+    <div class="section-header">
+      <div>
+        <h2>Smart Recommendations</h2>
+        <p class="section-sub">Describe a mood, theme, or favorite title to find tailored picks.</p>
+      </div>
+      @if (recommendationHistory.length > 0 && !smartRecommendations.length) {
+        <button type="button" class="btn btn-secondary btn-small" (click)="onToggleHistory()">
+          <app-icon name="history" [size]="15"></app-icon>
+          <span>{{ showHistory ? 'Hide History' : 'History (' + recommendationHistory.length + ')' }}</span>
+        </button>
+      }
+    </div>
+
+    <!-- Query Composer Card -->
+    <div class="composer-card">
+      <textarea
+        class="query-textarea"
+        placeholder="Describe what you're in the mood for, e.g. 'Slow-burn detective thrillers with great twists'..."
+        rows="3"
+        [value]="naturalLanguageQuery"
+        (input)="onQueryInput($event)"
+      ></textarea>
+
+      <div class="composer-footer">
+        <div class="example-chips">
+          @for (prompt of examplePrompts; track prompt) {
+            <button type="button" class="chip-btn" (click)="applyExamplePrompt(prompt)">
+              {{ prompt }}
+            </button>
+          }
+        </div>
+        <div class="composer-actions">
+          @if (naturalLanguageQuery) {
+            <button type="button" class="btn btn-ghost btn-small" (click)="onClearQuery()">
+              Clear
+            </button>
+          }
           <button
-            class="btn btn-secondary history-toggle-btn"
-            (click)="onToggleHistory()"
-          >
-            <span class="material-icons">{{ showHistory ? 'expand_less' : 'history' }}</span>
-            {{ showHistory ? 'Hide Recent History' : 'View Recent History' }}
-            ({{ recommendationHistory.length }})
+            type="button"
+            class="btn btn-primary btn-small"
+            (click)="onGetRecommendations()"
+            [disabled]="!naturalLanguageQuery.trim()">
+            <app-icon name="search" [size]="15"></app-icon>
+            <span>Find Picks</span>
           </button>
         </div>
+      </div>
+    </div>
 
-        @if (showHistory) {
-          <div class="history-container">
-            @if (selectedHistoryEntry) {
-              <!-- Display selected history entry results -->
-              <div class="selected-history-view">
-              <div class="selected-history-header">
-                <button
-                  class="btn btn-secondary back-button"
-                  (click)="onClearSelectedEntry()"
-                >
-                  <span class="material-icons">arrow_back</span>
-                  Back to History
-                </button>
-                <div class="selected-query-info">
-                  <h3>Previous Query Results</h3>
-                  <p class="query-text">"{{ selectedHistoryEntry.query }}"</p>
-                  <p class="query-date">{{ selectedHistoryEntry.dateString }}</p>
+    <!-- Recent History Panel -->
+    @if (recommendationHistory.length > 0 && !smartRecommendations.length && showHistory) {
+      <div class="history-panel">
+        @if (selectedHistoryEntry) {
+          <div class="history-selected-header">
+            <button type="button" class="btn btn-secondary btn-small" (click)="onClearSelectedEntry()">
+              <app-icon name="arrow-left" [size]="15"></app-icon>
+              <span>Back to History</span>
+            </button>
+            <div class="selected-meta">
+              <h3>"{{ selectedHistoryEntry.query }}"</h3>
+              <span>{{ selectedHistoryEntry.dateString }}</span>
+            </div>
+          </div>
+
+          @if (selectedHistoryEntry.reasoning) {
+            <div class="reasoning-note">
+              <div class="reasoning-title">
+                <app-icon name="info" [size]="15"></app-icon>
+                <span>Why these match your request</span>
+              </div>
+              <app-truncated-text [text]="selectedHistoryEntry.reasoning || ''" [maxLines]="6"></app-truncated-text>
+            </div>
+          }
+
+          <div class="media-grid">
+            @for (recommendation of selectedHistoryEntry.recommendations || []; track recommendation.tmdbId) {
+              <app-media-card
+                [item]="{
+                  id: recommendation.tmdbId,
+                  title: recommendation.title,
+                  name: recommendation.title,
+                  overview: recommendation.overview,
+                  poster_path: recommendation.poster_path.startsWith('/') ? recommendation.poster_path : '/' + recommendation.poster_path,
+                  backdrop_path: '',
+                  vote_average: recommendation.vote_average,
+                  popularity: 0,
+                  vote_count: 0,
+                  genre_ids: [],
+                  adult: false,
+                  original_language: '',
+                  release_date: recommendation.release_date,
+                  first_air_date: recommendation.release_date,
+                  origin_country: [],
+                  original_name: recommendation.title
+                }"
+                [type]="recommendation.type === 'movie' ? 'movie' : 'tvshow'"
+                (share)="onShareMedia({
+                  item: {
+                    id: recommendation.tmdbId,
+                    title: recommendation.title,
+                    name: recommendation.title,
+                    overview: recommendation.overview,
+                    poster_path: recommendation.poster_path.startsWith('/') ? recommendation.poster_path : '/' + recommendation.poster_path,
+                    backdrop_path: '',
+                    vote_average: recommendation.vote_average,
+                    popularity: 0,
+                    vote_count: 0,
+                    genre_ids: [],
+                    adult: false,
+                    original_language: '',
+                    release_date: recommendation.release_date,
+                    first_air_date: recommendation.release_date,
+                    origin_country: [],
+                    original_name: recommendation.title
+                  },
+                  type: recommendation.type
+                })">
+              </app-media-card>
+            }
+          </div>
+        } @else {
+          <div class="history-list-header">
+            <div>
+              <h3>Recent Searches</h3>
+              <p>Select a previous query to view its picks again</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-small" (click)="onClearAllHistory()">
+              Clear All
+            </button>
+          </div>
+
+          <div class="history-list">
+            @for (entry of recommendationHistory; track entry.id) {
+              <div class="history-row" (click)="onLoadHistoryEntry(entry)">
+                <div class="history-row-main">
+                  <span class="history-query">"{{ entry.query }}"</span>
+                  <span class="history-sub">
+                    {{ entry.recommendations.length }} result{{ entry.recommendations.length !== 1 ? 's' : '' }}
+                    &middot; {{ entry.dateString }}
+                  </span>
                 </div>
-              </div>
-
-              @if (selectedHistoryEntry.reasoning) {
-                <div class="recommendation-reasoning">
-                  <h3>Why we recommended these:</h3>
-                  <app-truncated-text
-                    [text]="selectedHistoryEntry.reasoning || ''"
-                    [maxLines]="6">
-                  </app-truncated-text>
+                <div class="history-row-actions">
+                  <button
+                    type="button"
+                    class="row-icon-btn"
+                    (click)="onRemoveHistoryEntry($event, entry.id)"
+                    aria-label="Remove entry">
+                    <app-icon name="trash-2" [size]="15"></app-icon>
+                  </button>
+                  <app-icon name="chevron-right" [size]="16"></app-icon>
                 </div>
-              }
-
-              <div class="media-grid">
-                @for (recommendation of selectedHistoryEntry.recommendations || []; track recommendation.tmdbId) {
-                  <app-media-card
-                    [item]="{
-                      id: recommendation.tmdbId,
-                      title: recommendation.title,
-                      name: recommendation.title,
-                      overview: recommendation.overview,
-                      poster_path: recommendation.poster_path.startsWith('/') ? recommendation.poster_path : '/' + recommendation.poster_path,
-                      backdrop_path: '',
-                      vote_average: recommendation.vote_average,
-                      popularity: 0,
-                      vote_count: 0,
-                      genre_ids: [],
-                      adult: false,
-                      original_language: '',
-                      release_date: recommendation.release_date,
-                      first_air_date: recommendation.release_date,
-                      origin_country: [],
-                      original_name: recommendation.title
-                    }"
-                    [type]="recommendation.type === 'movie' ? 'movie' : 'tvshow'"
-                    (share)="onShareMedia({
-                      item: {
-                        id: recommendation.tmdbId,
-                        title: recommendation.title,
-                        name: recommendation.title,
-                        overview: recommendation.overview,
-                        poster_path: recommendation.poster_path.startsWith('/') ? recommendation.poster_path : '/' + recommendation.poster_path,
-                        backdrop_path: '',
-                        vote_average: 0,
-                        popularity: 0,
-                        vote_count: 0,
-                        genre_ids: [],
-                        adult: false,
-                        original_language: '',
-                        release_date: '',
-                        first_air_date: '',
-                        origin_country: [],
-                        original_name: recommendation.title
-                      },
-                      type: recommendation.type
-                    })"
-                    (addToWatchlist)="onAddToWatchlist({
-                      item: {
-                        id: recommendation.tmdbId,
-                        title: recommendation.title,
-                        name: recommendation.title,
-                        overview: recommendation.overview,
-                        poster_path: recommendation.poster_path.startsWith('/') ? recommendation.poster_path : '/' + recommendation.poster_path,
-                        backdrop_path: '',
-                        vote_average: recommendation.vote_average,
-                        popularity: 0,
-                        vote_count: 0,
-                        genre_ids: [],
-                        adult: false,
-                        original_language: '',
-                        release_date: recommendation.release_date,
-                        first_air_date: recommendation.release_date,
-                        origin_country: [],
-                        original_name: recommendation.title
-                      },
-                      type: recommendation.type
-                    })">
-                  </app-media-card>
-                }
-              </div>
-              </div>
-            } @else {
-              <!-- Display history list -->
-              <div class="history-list-view">
-              <div class="history-header">
-                <h3>Recent Recommendation History</h3>
-                <p class="history-description">
-                  Click on any previous query to view its recommendations again
-                </p>
-                <button
-                  class="btn btn-secondary clear-history-btn"
-                  (click)="onClearAllHistory()"
-                >
-                  Clear All History
-                </button>
-              </div>
-
-              <div class="history-list">
-                @for (entry of recommendationHistory; track entry.id) {
-                  <div class="history-item" (click)="onLoadHistoryEntry(entry)">
-                    <div class="history-item-content">
-                      <div class="query-preview">
-                        <h4>"{{ entry.query }}"</h4>
-                        <p class="results-count">
-                          {{ entry.recommendations.length }} recommendation{{ entry.recommendations.length !== 1 ? 's' : '' }}
-                        </p>
-                      </div>
-                      <div class="history-item-meta">
-                        <span class="history-date">{{ entry.dateString }}</span>
-                        <button
-                          class="btn-icon delete-btn"
-                          (click)="onRemoveHistoryEntry($event, entry.id)"
-                          title="Remove this entry"
-                        >
-                          <span class="material-icons">delete</span>
-                        </button>
-                      </div>
-                    </div>
-                    <span class="material-icons arrow-icon">chevron_right</span>
-                  </div>
-                }
-              </div>
               </div>
             }
           </div>
@@ -176,58 +171,15 @@
       </div>
     }
 
-    <!-- Natural Language Query Input -->
-    <div class="natural-language-input">
-      <h3>Tell us what you're in the mood for</h3>
-      <p class="input-description">
-        Describe what you want to watch in natural language, like "I want a thrilling, suspenseful movie"
-        or "My niece likes cartoons that have sci-fi in them. Recommend me some."
-      </p>
-      <div class="query-input-container">
-        <textarea
-          class="query-input"
-          placeholder="E.g., I want something thrilling and suspenseful, or cartoons with sci-fi for my niece..."
-          rows="3"
-          [value]="naturalLanguageQuery"
-          (input)="onQueryInput($event)"
-        ></textarea>
-        <div class="query-buttons">
-          <button
-            class="btn btn-primary"
-            (click)="onGetRecommendations()"
-            [disabled]="!naturalLanguageQuery.trim()"
-          >
-            Get Smart Recommendations
-          </button>
-          @if (naturalLanguageQuery) {
-            <button
-              class="btn btn-secondary"
-              (click)="onClearQuery()"
-            >
-              Clear Query
-            </button>
-          }
-        </div>
-      </div>
-    </div>
-
-    @if (smartRecommendations.length === 0 && !selectedHistoryEntry) {
-      <div class="recommendations-placeholder">
-        <p>No recommendations available yet.</p>
-        @if (!naturalLanguageQuery) {
-          <p>Try describing what you want to watch above!</p>
-        } @else {
-          <p>Try adjusting your query for better results.</p>
-        }
-      </div>
-    } @else {
+    <!-- Results -->
+    @if (smartRecommendations.length > 0) {
       @if (smartRecommendationReasoning) {
-        <div class="recommendation-reasoning">
-          <h3>Why we recommend these:</h3>
-          <app-truncated-text
-            [text]="smartRecommendationReasoning || ''"
-            [maxLines]="6">
-          </app-truncated-text>
+        <div class="reasoning-note">
+          <div class="reasoning-title">
+            <app-icon name="info" [size]="15"></app-icon>
+            <span>Why these match your request</span>
+          </div>
+          <app-truncated-text [text]="smartRecommendationReasoning || ''" [maxLines]="6"></app-truncated-text>
         </div>
       }
 
@@ -261,14 +213,14 @@
                 overview: recommendation.overview,
                 poster_path: recommendation.poster_path.startsWith('/') ? recommendation.poster_path : '/' + recommendation.poster_path,
                 backdrop_path: '',
-                vote_average: 0,
+                vote_average: recommendation.vote_average,
                 popularity: 0,
                 vote_count: 0,
                 genre_ids: [],
                 adult: false,
                 original_language: '',
-                release_date: '',
-                first_air_date: '',
+                release_date: recommendation.release_date,
+                first_air_date: recommendation.release_date,
                 origin_country: [],
                 original_name: recommendation.title
               },
@@ -278,10 +230,17 @@
         }
       </div>
 
-      <div class="refresh-recommendations">
-        <button class="btn btn-primary" (click)="onRefreshRecommendations()">
-          Refresh Recommendations
+      <div class="refresh-row">
+        <button type="button" class="btn btn-secondary" (click)="onRefreshRecommendations()">
+          <app-icon name="refresh-cw" [size]="15"></app-icon>
+          <span>Refresh Picks</span>
         </button>
+      </div>
+    } @else if (!selectedHistoryEntry && !showHistory) {
+      <div class="empty-state">
+        <app-icon name="search" [size]="32"></app-icon>
+        <h3>Tell us what you feel like watching</h3>
+        <p>Use the box above or tap one of the example prompts to get curated picks.</p>
       </div>
     }
   </div>
