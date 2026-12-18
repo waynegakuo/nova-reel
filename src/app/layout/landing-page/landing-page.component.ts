@@ -1,11 +1,12 @@
-import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { Movie, TvShow } from '../../models/media.model';
-import {MediaService} from '../../services/media/media.service';
-import {Subject, takeUntil} from 'rxjs';
-import {MovieDetails, TvShowDetails, Favorite} from '../../models/media-details.model';
-import {AiRecommendation} from '../../models/ai-recommendations.model';
-import {Router} from '@angular/router';
+import { MediaService } from '../../services/media/media.service';
+import { Subject, takeUntil } from 'rxjs';
+import { MovieDetails, TvShowDetails, Favorite } from '../../models/media-details.model';
+import { AiRecommendation } from '../../models/ai-recommendations.model';
 import { SearchBarComponent } from '../../shared/components/search/search-bar/search-bar.component';
 import { SearchResultsComponent } from '../../shared/components/search/search-results/search-results.component';
 import { LoadingMessagesService } from '../../services/loading-messages/loading-messages.service';
@@ -18,13 +19,15 @@ import { FavoritesComponent } from '../../components/favorites/favorites.compone
 import { ForYouComponent } from '../../components/for-you/for-you.component';
 import { SmartRecommendationsComponent } from '../../components/smart-recommendations/smart-recommendations.component';
 import { GuessTheMovieComponent } from '../../components/guess-the-movie/guess-the-movie.component';
-import {Analytics, logEvent} from '@angular/fire/analytics';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { Analytics, logEvent } from '@angular/fire/analytics';
 import { SeoService } from '../../services/seo/seo.service';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-landing-page',
   imports: [
+    DatePipe,
     SearchBarComponent,
     SearchResultsComponent,
     TabNavigationComponent,
@@ -32,8 +35,9 @@ import { environment } from '../../../environments/environment';
     FavoritesComponent,
     ForYouComponent,
     SmartRecommendationsComponent,
-    GuessTheMovieComponent
-],
+    GuessTheMovieComponent,
+    IconComponent
+  ],
   templateUrl: './landing-page.component.html',
   standalone: true,
   styleUrl: './landing-page.component.scss'
@@ -90,16 +94,53 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   fireAnalytics = inject(Analytics);
   private seoService = inject(SeoService);
 
-  // Tab configuration for new TabNavigationComponent
+  // Discover tabs shown in the local catalog bar (AI tabs live in the top navbar)
+  get discoverTabsConfig(): TabItem[] {
+    return [
+      { label: 'Movies', value: 'Movies' },
+      { label: 'TV Shows', value: 'TV Shows' },
+      { label: 'Favorites', value: 'Favorites' }
+    ];
+  }
+
   get tabsConfig(): TabItem[] {
     return [
       { label: 'Movies', value: 'Movies' },
       { label: 'TV Shows', value: 'TV Shows' },
       { label: 'Favorites', value: 'Favorites' },
-      { label: 'For You', value: 'For You', icon: 'auto_awesome' },
-      { label: 'Smart Recommendations', value: 'Smart Recommendations', icon: 'psychology' },
-      { label: 'Guess the Movie', value: 'Guess the Movie', icon: 'movie_filter' }
+      { label: 'For You', value: 'For You' },
+      { label: 'Smart Recs', value: 'Smart Recommendations' },
+      { label: 'Guess Movie', value: 'Guess the Movie' }
     ];
+  }
+
+  readonly isDiscoverTab = computed(() => {
+    const tab = this.activeTab();
+    return tab === 'Movies' || tab === 'TV Shows' || tab === 'Favorites';
+  });
+
+  readonly featuredItem = computed<Movie | TvShow | null>(() => {
+    const list: (Movie | TvShow)[] = this.activeTab() === 'TV Shows' ? this.tvShows() : this.movies();
+    if (!list.length) return null;
+    return list.find(item => !!item.backdrop_path) ?? list[0];
+  });
+
+  readonly featuredType = computed<'movie' | 'tv'>(() => {
+    return this.activeTab() === 'TV Shows' ? 'tv' : 'movie';
+  });
+
+  getFeaturedTitle(item: Movie | TvShow): string {
+    return 'title' in item ? item.title : item.name;
+  }
+
+  getFeaturedDate(item: Movie | TvShow): string {
+    return 'release_date' in item ? item.release_date : item.first_air_date;
+  }
+
+  getBackdropUrl(path: string | null | undefined): string {
+    if (!path) return '';
+    const normalized = path.startsWith('/') ? path : `/${path}`;
+    return `https://image.tmdb.org/t/p/original${normalized}`;
   }
 
   // Category configurations
@@ -126,11 +167,23 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   mediaService = inject(MediaService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   loadingMessagesService = inject(LoadingMessagesService);
   historyService = inject(RecommendationHistoryService);
 
 
   ngOnInit(): void {
+    this.route.queryParams
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        const tabParam = params['tab'];
+        if (tabParam && this.novaTabs().includes(tabParam) && tabParam !== this.activeTab()) {
+          this.setActiveTab(tabParam);
+        } else if (!tabParam && !this.isDiscoverTab()) {
+          this.setActiveTab('Movies');
+        }
+      });
+
     this.seoService.updateSeoData({
       title: 'Nova Reel - Your Movie Hub',
       description: 'Discover movies and TV shows, get AI-powered recommendations, and manage your watchlist on Nova Reel.',

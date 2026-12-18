@@ -1,20 +1,80 @@
-<section class="landing-container">
-  <div class="header">
-    <h1>Welcome to {{ title() }}</h1>
-    <p class="subtitle">Discover the best movies and TV shows</p>
+<section class="landing-page" [class.has-hero]="isDiscoverTab() && featuredItem() && !showSearchResults()">
+  <!-- Full-bleed Hero Spotlight (Discover views) -->
+  @if (isDiscoverTab() && featuredItem() && !showSearchResults()) {
+    @let hero = featuredItem()!;
+    <div
+      class="hero-spotlight"
+      [style.background-image]="hero.backdrop_path ? 'url(' + getBackdropUrl(hero.backdrop_path) + ')' : 'none'">
+      <div class="hero-scrim"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="hero-dot"></span>
+            <span>Featured {{ featuredType() === 'tv' ? 'TV Show' : 'Movie' }}</span>
+            @if (getFeaturedDate(hero)) {
+              <span class="hero-sep">&middot;</span>
+              <span class="tabular-nums">{{ getFeaturedDate(hero) | date:'yyyy' }}</span>
+            }
+            @if (hero.vote_average > 0) {
+              <span class="hero-sep">&middot;</span>
+              <span class="hero-rating tabular-nums">
+                <app-icon name="star" [size]="13" [filled]="true"></app-icon>
+                {{ hero.vote_average.toFixed(1) }}
+              </span>
+            }
+          </div>
 
-    <!-- Search bar -->
-    <app-search-bar
-      placeholder="Search for movies or TV shows..."
-      [debounceTime]="500"
-      (search)="onSearch($event)"
-      (clear)="clearSearch()"
-    ></app-search-bar>
+          <h1 class="hero-title">{{ getFeaturedTitle(hero) }}</h1>
+
+          @if (hero.overview) {
+            <p class="hero-overview">{{ hero.overview }}</p>
+          }
+
+          <div class="hero-actions">
+            <button
+              type="button"
+              class="btn hero-btn-primary"
+              (click)="navigateToDetails(hero, featuredType())">
+              <span>Explore Title</span>
+              <app-icon name="play" [size]="14" [filled]="true"></app-icon>
+            </button>
+
+            <button
+              type="button"
+              class="btn hero-btn-secondary"
+              (click)="onShareMedia({ item: hero, type: featuredType() === 'tv' ? 'tvshow' : 'movie' })">
+              <span>Share</span>
+              <app-icon name="chevron-right" [size]="16"></app-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="container main-body" [class.with-hero-overlap]="isDiscoverTab() && featuredItem() && !showSearchResults()">
+    <!-- Discover Toolbar: Local Catalog Tabs + Compact Pill Search -->
+    @if (isDiscoverTab()) {
+      <div class="discover-toolbar">
+        <app-tab-navigation
+          [tabs]="discoverTabsConfig"
+          [activeTab]="activeTab()"
+          (tabChange)="setActiveTab($event)">
+        </app-tab-navigation>
+
+        <app-search-bar
+          placeholder="Search movies or TV shows..."
+          [debounceTime]="500"
+          (search)="onSearch($event)"
+          (clear)="clearSearch()">
+        </app-search-bar>
+      </div>
+    }
 
     <!-- Search Results -->
     @if (showSearchResults()) {
       @if (isSearching() && searchResults().length === 0) {
-        <div class="search-loading-container">
+        <div class="loading-container">
           <div class="loading-spinner"></div>
           <p>{{ loadingMessagesService.getSearchingMessage() }}</p>
         </div>
@@ -27,117 +87,106 @@
           [maxPages]="MAX_PAGES"
           (pageChange)="goToSearchPage($event)"
           (resultClick)="navigateToDetails($event.item, $event.type)"
-          (switchType)="setActiveTab($event === 'movie' ? 'Movies' : 'TV Shows')"
-        ></app-search-results>
+          (switchType)="setActiveTab($event === 'movie' ? 'Movies' : 'TV Shows')">
+        </app-search-results>
       }
     }
-  </div>
 
-  <app-tab-navigation
-    [tabs]="tabsConfig"
-    [activeTab]="activeTab()"
-    (tabChange)="setActiveTab($event)">
-  </app-tab-navigation>
+    <!-- Dynamic Tab Content -->
+    @if (!showSearchResults()) {
+      <div class="dynamic-content">
+        @if (isLoading()) {
+          <div class="loading-container">
+            <div class="loading-spinner"></div>
+            <p>{{ loadingMessagesService.getLoadingMessage() }}</p>
+          </div>
+        }
 
-  <div class="content">
-    <!-- Dynamic content area that refreshes -->
-    <div class="dynamic-content">
-      <!-- Loading indicator -->
-      @if (isLoading()) {
-        <div class="loading-container">
-          <div class="loading-spinner"></div>
-          <p>{{ loadingMessagesService.getLoadingMessage() }}</p>
-        </div>
-      }
+        @if (error()) {
+          <div class="error-container">
+            <p>{{ error() }}</p>
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="activeTab() === 'Movies' ? loadMovies('popular') : loadTVShows('popular')">
+              Try Again
+            </button>
+          </div>
+        }
 
-      <!-- Error message -->
-      @if (error()) {
-        <div class="error-container">
-          <p>{{ error() }}</p>
-          <button class="btn btn-primary" (click)="activeTab() === 'Movies' ? loadMovies('popular') : loadTVShows('popular')">
-            Try Again
-          </button>
-        </div>
-      }
+        @if ((activeTab() === 'Movies' || activeTab() === 'TV Shows') && !isLoading() && !error()) {
+          <app-movies-and-tv-shows
+            [activeTab]="activeTab()"
+            [movies]="movies()"
+            [tvShows]="tvShows()"
+            [isLoading]="isLoading()"
+            [error]="error()"
+            [movieCategories]="movieCategories"
+            [tvShowCategories]="tvShowCategories"
+            [activeMovieCategory]="activeMovieCategory()"
+            [activeTVShowCategory]="activeTVShowCategory()"
+            [currentMoviePage]="currentMoviePage()"
+            [currentTVShowPage]="currentTVShowPage()"
+            [maxPages]="MAX_PAGES"
+            (loadMovies)="loadMovies($event)"
+            (loadTVShows)="loadTVShows($event)"
+            (goToMoviePage)="goToMoviePage($event)"
+            (goToTVShowPage)="goToTVShowPage($event)"
+            (shareMedia)="onShareMedia($event)">
+          </app-movies-and-tv-shows>
+        }
 
-      <!-- Movies and TV Shows content -->
-      @if ((activeTab() === 'Movies' || activeTab() === 'TV Shows') && !isLoading() && !error()) {
-        <app-movies-and-tv-shows
-          [activeTab]="activeTab()"
-          [movies]="movies()"
-          [tvShows]="tvShows()"
-          [isLoading]="isLoading()"
-          [error]="error()"
-          [movieCategories]="movieCategories"
-          [tvShowCategories]="tvShowCategories"
-          [activeMovieCategory]="activeMovieCategory()"
-          [activeTVShowCategory]="activeTVShowCategory()"
-          [currentMoviePage]="currentMoviePage()"
-          [currentTVShowPage]="currentTVShowPage()"
-          [maxPages]="MAX_PAGES"
-          (loadMovies)="loadMovies($event)"
-          (loadTVShows)="loadTVShows($event)"
-          (goToMoviePage)="goToMoviePage($event)"
-          (goToTVShowPage)="goToTVShowPage($event)"
-          (shareMedia)="onShareMedia($event)">
-        </app-movies-and-tv-shows>
-      }
+        @if (activeTab() === 'Favorites' && !isLoading() && !error()) {
+          <app-favorites
+            [favorites]="favorites()"
+            [isLoading]="isLoading()"
+            [error]="error()"
+            (shareMedia)="onShareMedia($event)"
+            (refreshFavorites)="loadFavorites()">
+          </app-favorites>
+        }
 
-      <!-- Favorites content -->
-      @if (activeTab() === 'Favorites' && !isLoading() && !error()) {
-        <app-favorites
-          [favorites]="favorites()"
-          [isLoading]="isLoading()"
-          [error]="error()"
-          (shareMedia)="onShareMedia($event)"
-          (refreshFavorites)="loadFavorites()">
-        </app-favorites>
-      }
+        @if (activeTab() === 'Smart Recommendations' && !isLoading() && !error()) {
+          <app-smart-recommendations
+            [smartRecommendations]="smartRecommendations()"
+            [smartRecommendationReasoning]="smartRecommendationReasoning()"
+            [isLoading]="isLoading()"
+            [error]="error()"
+            [recommendationHistory]="recommendationHistory()"
+            [showHistory]="showHistory()"
+            [selectedHistoryEntry]="selectedHistoryEntry()"
+            [naturalLanguageQuery]="naturalLanguageQuery()"
+            [historyService]="historyService"
+            (loadAiRecommendations)="loadAiRecommendations($event, true, true, 'Smart Recommendations')"
+            (shareMedia)="onShareMedia($event)"
+            (naturalLanguageQueryChange)="naturalLanguageQuery.set($event)"
+            (onNaturalLanguageQuery)="onNaturalLanguageQuery($event)"
+            (clearNaturalLanguageQuery)="clearNaturalLanguageQuery()"
+            (toggleHistoryView)="toggleHistoryView()"
+            (loadHistoryEntry)="loadHistoryEntry($event)"
+            (clearSelectedHistoryEntry)="clearSelectedHistoryEntry()">
+          </app-smart-recommendations>
+        }
 
+        @if (activeTab() === 'For You' && !isLoading() && !error()) {
+          <app-for-you
+            [forYouRecommendations]="forYouRecommendations()"
+            [forYouRecommendationReasoning]="forYouRecommendationReasoning()"
+            [isLoading]="isLoading()"
+            [error]="error()"
+            (loadAiRecommendations)="loadAiRecommendations($event, false, true, 'For You')"
+            (shareMedia)="onShareMedia($event)"
+            (applyNewRecommendations)="onApplyNewRecommendations($event)">
+          </app-for-you>
+        }
 
-      <!-- Smart Recommendations content -->
-      @if (activeTab() === 'Smart Recommendations' && !isLoading() && !error()) {
-        <app-smart-recommendations
-          [smartRecommendations]="smartRecommendations()"
-          [smartRecommendationReasoning]="smartRecommendationReasoning()"
-          [isLoading]="isLoading()"
-          [error]="error()"
-          [recommendationHistory]="recommendationHistory()"
-          [showHistory]="showHistory()"
-          [selectedHistoryEntry]="selectedHistoryEntry()"
-          [naturalLanguageQuery]="naturalLanguageQuery()"
-          [historyService]="historyService"
-          (loadAiRecommendations)="loadAiRecommendations($event, true, true, 'Smart Recommendations')"
-          (shareMedia)="onShareMedia($event)"
-          (naturalLanguageQueryChange)="naturalLanguageQuery.set($event)"
-          (onNaturalLanguageQuery)="onNaturalLanguageQuery($event)"
-          (clearNaturalLanguageQuery)="clearNaturalLanguageQuery()"
-          (toggleHistoryView)="toggleHistoryView()"
-          (loadHistoryEntry)="loadHistoryEntry($event)"
-          (clearSelectedHistoryEntry)="clearSelectedHistoryEntry()">
-        </app-smart-recommendations>
-      }
-
-      <!-- For You content -->
-      @if (activeTab() === 'For You' && !isLoading() && !error()) {
-        <app-for-you
-          [forYouRecommendations]="forYouRecommendations()"
-          [forYouRecommendationReasoning]="forYouRecommendationReasoning()"
-          [isLoading]="isLoading()"
-          [error]="error()"
-          (loadAiRecommendations)="loadAiRecommendations($event, false, true, 'For You')"
-          (shareMedia)="onShareMedia($event)"
-          (applyNewRecommendations)="onApplyNewRecommendations($event)">
-        </app-for-you>
-      }
-
-      <!-- Guess the Movie content -->
-      @if (activeTab() === 'Guess the Movie' && !isLoading() && !error()) {
-        <app-guess-the-movie
-          [isLoading]="isLoading()"
-          [error]="error()">
-        </app-guess-the-movie>
-      }
-    </div>
+        @if (activeTab() === 'Guess the Movie' && !isLoading() && !error()) {
+          <app-guess-the-movie
+            [isLoading]="isLoading()"
+            [error]="error()">
+          </app-guess-the-movie>
+        }
+      </div>
+    }
   </div>
 </section>

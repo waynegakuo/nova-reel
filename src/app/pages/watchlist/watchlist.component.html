@@ -1,58 +1,61 @@
-<div class="watchlist-container">
-  <div class="page-header hero-gradient fade-in-up">
-    <h1 class="pulse-animation">My Watchlist</h1>
-    <p class="page-description">Movies and TV shows you want to watch</p>
-  </div>
-
+<div class="container watchlist-page">
   @if (!isAuthenticated) {
-    <div class="auth-message striking-card fade-in-up">
-      <div class="content">
-        <h2>Sign In Required</h2>
-        <p>Please sign in to view and manage your watchlist.</p>
-      </div>
+    <div class="page-header">
+      <h1>My Watchlist</h1>
+      <p class="page-description">Movies and TV shows you want to watch</p>
+    </div>
+
+    <div class="empty-state">
+      <app-icon name="bookmark" [size]="34"></app-icon>
+      <h2>Sign in required</h2>
+      <p>Sign in with your Google account to save and manage your personal watchlist.</p>
     </div>
   } @else if (isLoading) {
-    <div class="loading-container fade-in-up">
-      <div class="loading-spinner pulse-animation"></div>
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
       <p>Loading your watchlist...</p>
     </div>
   } @else {
-    <div class="watchlist-content">
-      @if (watchlist$ | async; as watchlist) {
-        @if (watchlist.length === 0) {
-          <div class="empty-watchlist striking-empty-state fade-in-up">
-            <div class="content">
-              <div class="empty-icon pulse-animation">📋</div>
-              <h2>Your watchlist is empty</h2>
-              <p>Start adding movies and TV shows to your watchlist to keep track of what you want to watch!</p>
-            </div>
-          </div>
-        } @else {
-          <div class="watchlist-stats striking-card fade-in-up">
-            <div class="stats-content">
-              <p class="stats-text">{{ watchlist.length }} item{{ watchlist.length !== 1 ? 's' : '' }} in your watchlist</p>
-              <button class="share-watchlist-btn enhanced-button" (click)="onShareWatchlist(watchlist)" title="Share your watchlist">
-                <span class="share-icon">🔗</span>
-                Share Watchlist
-              </button>
-            </div>
-          </div>
+    @if (watchlist$ | async; as watchlist) {
+      <div class="watchlist-header">
+        <div>
+          <h1>My Watchlist</h1>
+          <p class="page-description">
+            {{ watchlist.length }} {{ watchlist.length === 1 ? 'title' : 'titles' }} saved to watch later
+          </p>
+        </div>
 
-          <div class="watchlist-grid fade-in-up">
-            @for (item of watchlist; track item.id; let i = $index) {
-              <div class="fade-in-up stagger-animation">
-                <app-media-card
-                  [item]="item"
-                  [type]="item.mediaType"
-                  [showRemoveFromWatchlist]="true"
-                  (share)="onShare($event)"
-                  (removeFromWatchlist)="onRemoveFromWatchlist($event)">
-                </app-media-card>
-              </div>
-            }
-          </div>
+        @if (watchlist.length > 0) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="onShareWatchlist(watchlist)"
+            title="Share your watchlist">
+            <app-icon name="share-2" [size]="15"></app-icon>
+            <span>Share Watchlist</span>
+          </button>
         }
+      </div>
+
+      @if (watchlist.length === 0) {
+        <div class="empty-state">
+          <app-icon name="bookmark" [size]="34"></app-icon>
+          <h2>Your watchlist is empty</h2>
+          <p>Save movies and TV shows from any title page to keep track of what you want to watch next.</p>
+        </div>
+      } @else {
+        <div class="watchlist-grid">
+          @for (item of watchlist; track item.id) {
+            <app-media-card
+              [item]="item"
+              [type]="item.mediaType"
+              [showRemoveFromWatchlist]="true"
+              (share)="onShare($event)"
+              (removeFromWatchlist)="onRemoveFromWatchlist($event)">
+            </app-media-card>
+          }
+        </div>
       }
-    </div>
+    }
   }
 </div>
