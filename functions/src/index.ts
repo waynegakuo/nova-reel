@@ -285,6 +285,38 @@ export const _getRecommendationsFlowLogic  = ai.defineFlow( // FIX: Use ai.defin
     // Ensure we never return null - if output is null, return an empty recommendations array
     const recommendations = output || { recommendations: [], reasoning: 'Unable to generate recommendations.' };
 
+    // Verify/hydrate each recommendation's poster_path directly from TMDB so AI-hallucinated paths never 404
+    if (recommendations.recommendations?.length) {
+      await Promise.all(
+        recommendations.recommendations.map(async (rec) => {
+          try {
+            const endpoint = rec.type === 'tv' ? 'tv' : 'movie';
+            const detailsUrl = constructTmdbUrl(endpoint, { id: rec.tmdbId });
+            const details = await executeTmdbRequest(detailsUrl, `Verify recommendation ${rec.title}`);
+            if (details?.poster_path) {
+              rec.poster_path = details.poster_path;
+            }
+          } catch {
+            // Fall back to TMDB title search if tmdbId lookup fails
+            try {
+              const searchEndpoint = rec.type === 'tv' ? 'search/tv' : 'search/movie';
+              const searchUrl = constructTmdbUrl(searchEndpoint, {
+                queryParams: `query=${encodeURIComponent(rec.title)}`,
+              });
+              const searchData = await executeTmdbRequest(searchUrl, `Search poster for ${rec.title}`);
+              const top = searchData?.results?.[0];
+              if (top?.poster_path) {
+                rec.poster_path = top.poster_path;
+                if (top.id) rec.tmdbId = top.id;
+              }
+            } catch (searchErr) {
+              logger.warn(`Could not hydrate poster for recommendation "${rec.title}":`, searchErr);
+            }
+          }
+        })
+      );
+    }
+
     return recommendations;
   }
 );

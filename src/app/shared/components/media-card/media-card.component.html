@@ -1,19 +1,25 @@
 <article class="media-card" (click)="onViewDetails()" tabindex="0" (keydown.enter)="onViewDetails()">
   <div class="media-poster">
-    <img
-      #posterImg
-      [src]="getImageUrl(item.poster_path)"
-      [attr.srcset]="getImageSrcSet(item.poster_path)"
-      sizes="(max-width: 768px) 45vw, 220px"
-      [alt]="getTitle()"
-      width="342"
-      height="513"
-      loading="lazy"
-      decoding="async"
-      [class.loaded]="imageLoaded()"
-      (load)="onImageLoad()"
-      (error)="onImageError($event)"
-    />
+    @if (!showFallback() && getImageUrl()) {
+      <img
+        #posterImg
+        [src]="getImageUrl()"
+        [attr.srcset]="getImageSrcSet()"
+        sizes="(max-width: 768px) 45vw, 220px"
+        [alt]="getTitle()"
+        width="342"
+        height="513"
+        loading="lazy"
+        decoding="async"
+        [class.loaded]="imageLoaded()"
+        (load)="onImageLoad()"
+        (error)="onImageError()"
+      />
+    } @else {
+      <div class="poster-fallback" aria-hidden="true">
+        <app-reel-camera [size]="34" mode="ambient" [spinning]="false"></app-reel-camera>
+      </div>
+    }
 
     <div class="poster-actions">
       @if (showRemoveFromFavorites) {
