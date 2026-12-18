@@ -37,6 +37,14 @@
   --pill-active-bg: #ffffff;
   --pill-active-text: #0f0f10;
 
+  // Secondary mini-category pills (separated with softer highlight shade)
+  --subpill-bg: transparent;
+  --subpill-border: rgba(255, 255, 255, 0.12);
+  --subpill-hover-bg: rgba(255, 255, 255, 0.07);
+  --subpill-active-bg: rgba(255, 255, 255, 0.16);
+  --subpill-active-border: rgba(255, 255, 255, 0.34);
+  --subpill-active-text: #ffffff;
+
   // Brand & Semantic Accents (from nova_reel_logo.svg)
   --accent-primary: #d61f26;
   --accent-primary-hover: #ba181e;
@@ -95,6 +103,13 @@
   --pill-text: #52525b;
   --pill-active-bg: #111113;
   --pill-active-text: #ffffff;
+
+  --subpill-bg: transparent;
+  --subpill-border: rgba(15, 15, 16, 0.12);
+  --subpill-hover-bg: rgba(15, 15, 16, 0.05);
+  --subpill-active-bg: rgba(17, 17, 19, 0.11);
+  --subpill-active-border: rgba(17, 17, 19, 0.25);
+  --subpill-active-text: #111113;
 
   --accent-primary: #c40c0c;
   --accent-primary-hover: #a50a0a;
@@ -520,28 +535,33 @@ a {
 }
 
 .btn-category {
-  background-color: var(--pill-bg);
+  background-color: var(--subpill-bg);
   color: var(--pill-text);
-  border: none;
-  padding: 0.5rem 1.05rem;
+  border: 1px solid var(--subpill-border);
+  padding: 0.4rem 0.95rem;
   margin: 0;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  transition: background-color v.$transition-fast, color v.$transition-fast;
+  transition: background-color v.$transition-fast, border-color v.$transition-fast, color v.$transition-fast;
 
   &:hover {
     color: var(--text-primary);
-    background-color: var(--pill-hover);
+    background-color: var(--subpill-hover-bg);
+    border-color: var(--border-strong);
   }
 
   &.active {
-    background-color: var(--pill-active-bg);
-    color: var(--pill-active-text);
+    background-color: var(--subpill-active-bg);
+    border-color: var(--subpill-active-border);
+    color: var(--subpill-active-text);
     font-weight: 600;
   }
 }
