@@ -27,13 +27,11 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-size: cover;
-  background-position: center 15%;
   opacity: 0;
-  transform: scale(1.03);
+  transform: scale(1.035);
   transition:
-    opacity 550ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 750ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
   pointer-events: none;
 
@@ -42,6 +40,14 @@
     opacity: 1;
     transform: scale(1);
   }
+}
+
+.hero-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+  display: block;
 }
 
 .hero-scrim {

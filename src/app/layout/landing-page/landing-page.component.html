@@ -2,18 +2,33 @@
   <!-- Full-bleed Hero Spotlight (Discover views) -->
   @if (isDiscoverTab() && !showSearchResults()) {
     <div class="hero-spotlight">
-      <!-- Alternating A/B backdrop layers for smooth preloaded crossfade -->
+      <!-- Alternating A/B backdrop layers for smooth first-paint entry and preloaded crossfades -->
       <div
         class="hero-backdrop-layer"
         [class.active]="hasHeroBackdrop() && activeBackdropSlot() === 'A'"
-        [style.background-image]="backdropSlotA() ? 'url(' + backdropSlotA() + ')' : 'none'"
         aria-hidden="true">
+        @if (backdropSlotA()) {
+          <img
+            #backdropImgA
+            class="hero-backdrop-img"
+            [src]="backdropSlotA()"
+            alt=""
+            fetchpriority="high"
+            decoding="async"
+            (load)="onInitialBackdropLoaded($event)" />
+        }
       </div>
       <div
         class="hero-backdrop-layer"
         [class.active]="hasHeroBackdrop() && activeBackdropSlot() === 'B'"
-        [style.background-image]="backdropSlotB() ? 'url(' + backdropSlotB() + ')' : 'none'"
         aria-hidden="true">
+        @if (backdropSlotB()) {
+          <img
+            class="hero-backdrop-img"
+            [src]="backdropSlotB()"
+            alt=""
+            decoding="async" />
+        }
       </div>
 
       <div class="hero-scrim"></div>

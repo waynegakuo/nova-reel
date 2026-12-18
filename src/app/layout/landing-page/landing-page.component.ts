@@ -1,4 +1,4 @@
-import { Component, HostListener, PLATFORM_ID, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, PLATFORM_ID, afterNextRender, computed, effect, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -155,6 +155,9 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   readonly displayedHero = signal<{ item: Movie | TvShow; type: 'movie' | 'tv' } | null>(null);
   readonly animateHeroCopy = signal<boolean>(false);
 
+  private readonly backdropImgA = viewChild<ElementRef<HTMLImageElement>>('backdropImgA');
+  private initialBackdropRevealing = false;
+
   private moviesSub?: Subscription;
   private tvShowsSub?: Subscription;
 
@@ -185,11 +188,21 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       const nextUrl = item.backdrop_path ? this.getBackdropUrl(item.backdrop_path) : '';
       this.transitionHero(item, type, nextUrl);
     });
+
+    // If the SSR-hydrated first backdrop finished downloading before hydration, reveal it smoothly
+    afterNextRender(() => {
+      if (this.hasHeroBackdrop() || !this.backdropSlotA()) return;
+      const img = this.backdropImgA()?.nativeElement;
+      if (img && img.complete && img.naturalWidth > 0) {
+        this.revealInitialBackdrop(img);
+      }
+    });
   }
 
   /**
    * Synchronously commits the first hero when data is already available from SSR / TransferState
    * so client hydration matches server-rendered HTML with zero skeleton overlap or flicker.
+   * Keeps `hasHeroBackdrop` false initially so the high-res backdrop glides in smoothly once decoded.
    */
   private syncInitialHeroIfNeeded(): void {
     if (this.displayedHero()) return;
@@ -199,13 +212,44 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     const url = item.backdrop_path ? this.getBackdropUrl(item.backdrop_path) : '';
     this.backdropSlotA.set(url);
     this.activeBackdropSlot.set('A');
-    this.hasHeroBackdrop.set(true);
+    this.hasHeroBackdrop.set(false);
     this.animateHeroCopy.set(false);
     this.displayedHero.set({ item, type });
   }
 
+  onInitialBackdropLoaded(event: Event): void {
+    if (this.hasHeroBackdrop() || !isPlatformBrowser(this.platformId)) return;
+    const img = event.target as HTMLImageElement | null;
+    if (img) {
+      this.revealInitialBackdrop(img);
+    }
+  }
+
+  private revealInitialBackdrop(img: HTMLImageElement): void {
+    if (this.hasHeroBackdrop() || this.initialBackdropRevealing) return;
+    this.initialBackdropRevealing = true;
+    const seq = this.backdropLoadSeq;
+
+    const show = () => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          this.initialBackdropRevealing = false;
+          if (seq !== this.backdropLoadSeq || !this.backdropSlotA()) return;
+          this.hasHeroBackdrop.set(true);
+        });
+      });
+    };
+
+    if (typeof img.decode === 'function') {
+      img.decode().then(show, show);
+    } else {
+      show();
+    }
+  }
+
   private transitionHero(item: Movie | TvShow, type: 'movie' | 'tv', nextUrl: string): void {
     const seq = ++this.backdropLoadSeq;
+    this.initialBackdropRevealing = false;
 
     const commitSwap = () => {
       if (seq !== this.backdropLoadSeq) return;
@@ -231,12 +275,12 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           requestAnimationFrame(() => {
             if (seq !== this.backdropLoadSeq) return;
             this.activeBackdropSlot.set(targetSlot);
-            this.hasHeroBackdrop.set(true);
+            this.hasHeroBackdrop.set(Boolean(nextUrl));
           });
         });
       } else {
         this.activeBackdropSlot.set(targetSlot);
-        this.hasHeroBackdrop.set(true);
+        this.hasHeroBackdrop.set(false);
       }
     };
 
@@ -245,9 +289,15 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Preload the incoming backdrop image so the old hero stays visible until ready
+    // Preload and decode the incoming backdrop image so transitions stay silky without scanlines
     const img = new Image();
-    img.onload = () => commitSwap();
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(commitSwap, commitSwap);
+      } else {
+        commitSwap();
+      }
+    };
     img.onerror = () => commitSwap();
     img.src = nextUrl;
   }
