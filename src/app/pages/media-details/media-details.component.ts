@@ -482,7 +482,7 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
    */
   shareMedia(): void {
     logEvent(this.analytics, 'share_media_details', { media_type: this.mediaType(), media_id: this.mediaId() });
-    const title = this.getTitle();
+    const title = this.movieDetails()?.title || this.tvShowDetails()?.name || 'this title';
     const shareUrl = window.location.href;
 
     const copyLink = () => {
