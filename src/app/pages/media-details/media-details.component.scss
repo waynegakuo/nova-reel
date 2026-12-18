@@ -16,9 +16,9 @@
   position: relative;
   width: 100%;
   background-size: cover;
-  background-position: center 20%;
+  background-position: center 15%;
   background-color: #0f0f10;
-  padding-top: calc(var(--navbar-height) + 2.5rem);
+  padding-top: calc(var(--navbar-height) + 2.75rem);
   padding-bottom: 3.5rem;
 }
 
@@ -26,8 +26,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(15, 15, 16, 0.92) 0%, rgba(15, 15, 16, 0.68) 55%, rgba(15, 15, 16, 0.35) 100%),
-    linear-gradient(180deg, rgba(15, 15, 16, 0.4) 0%, rgba(15, 15, 16, 0.15) 45%, var(--bg-canvas) 100%);
+    linear-gradient(90deg, rgba(15, 15, 16, 0.9) 0%, rgba(15, 15, 16, 0.62) 52%, rgba(15, 15, 16, 0.25) 100%),
+    linear-gradient(180deg, rgba(15, 15, 16, 0.56) 0%, rgba(15, 15, 16, 0) 30%, var(--bg-canvas) 100%);
   pointer-events: none;
 }
 

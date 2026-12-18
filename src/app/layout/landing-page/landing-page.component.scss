@@ -10,14 +10,14 @@
 .hero-spotlight {
   position: relative;
   width: 100%;
-  min-height: 540px;
+  min-height: 580px;
   background-color: #0f0f10;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
 
   @media (max-width: 768px) {
-    min-height: 460px;
+    min-height: 480px;
   }
 }
 
@@ -26,7 +26,7 @@
   inset: 0;
   z-index: 0;
   background-size: cover;
-  background-position: center 22%;
+  background-position: center 15%;
   opacity: 0;
   transform: scale(1.03);
   transition:
@@ -46,10 +46,10 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  // Photographic readability scrim only — blends cinema still into active canvas
+  // Smooth photographic vignette — keeps transparent nav & hero copy readable with no hard bar
   background:
-    linear-gradient(90deg, rgba(15, 15, 16, 0.92) 0%, rgba(15, 15, 16, 0.62) 48%, rgba(15, 15, 16, 0.15) 100%),
-    linear-gradient(180deg, rgba(15, 15, 16, 0.45) 0%, rgba(15, 15, 16, 0.05) 38%, rgba(15, 15, 16, 0.65) 78%, var(--bg-canvas) 100%);
+    linear-gradient(90deg, rgba(15, 15, 16, 0.9) 0%, rgba(15, 15, 16, 0.56) 46%, rgba(15, 15, 16, 0.08) 100%),
+    linear-gradient(180deg, rgba(15, 15, 16, 0.58) 0%, rgba(15, 15, 16, 0) 28%, rgba(15, 15, 16, 0.62) 78%, var(--bg-canvas) 100%);
   pointer-events: none;
 }
 
