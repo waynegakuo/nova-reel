@@ -113,7 +113,7 @@
   <div class="container main-body" [class.with-hero-overlap]="isDiscoverTab() && !showSearchResults()">
     <!-- Discover Toolbar: Local Catalog Tabs + Compact Pill Search -->
     @if (isDiscoverTab()) {
-      <div class="discover-toolbar">
+      <div class="discover-toolbar" #catalogToolbar>
         <app-tab-navigation
           [tabs]="discoverTabsConfig"
           [activeTab]="activeTab()"

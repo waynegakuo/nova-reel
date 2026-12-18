@@ -229,6 +229,7 @@
   gap: 1rem;
   margin-bottom: 1.25rem;
   flex-wrap: wrap;
+  scroll-margin-top: calc(var(--navbar-height) + 1rem);
 
   app-search-bar {
     flex: 1;

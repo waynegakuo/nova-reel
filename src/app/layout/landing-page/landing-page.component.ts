@@ -185,6 +185,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   readonly animateHeroCopy = signal<boolean>(false);
 
   private readonly backdropImgA = viewChild<ElementRef<HTMLImageElement>>('backdropImgA');
+  private readonly catalogToolbar = viewChild<ElementRef<HTMLElement>>('catalogToolbar');
   private initialBackdropRevealing = false;
 
   private moviesSub?: Subscription;
@@ -845,6 +846,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     if (page < 1 || page > this.MAX_PAGES) return;
     this.currentMoviePage.set(page);
     this.loadMovies(this.activeMovieCategory(), false, page);
+    this.scrollToCatalogToolbar();
   }
 
   // Method to load TV shows from the API
@@ -916,6 +918,15 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     if (page < 1 || page > this.MAX_PAGES) return;
     this.currentTVShowPage.set(page);
     this.loadTVShows(this.activeTVShowCategory(), false, page);
+    this.scrollToCatalogToolbar();
+  }
+
+  private scrollToCatalogToolbar(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const el = this.catalogToolbar()?.nativeElement;
+    if (!el) return;
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
   }
 
   // Method to handle sharing
