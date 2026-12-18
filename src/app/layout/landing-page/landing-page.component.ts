@@ -160,6 +160,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   private moviesSub?: Subscription;
   private tvShowsSub?: Subscription;
+  private loadedMovieKey = '';
+  private loadedTVShowKey = '';
 
   // Hero trailer modal state
   readonly isLoadingTrailer = signal<boolean>(false);
@@ -748,7 +750,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
     // Use provided page or current page from signal
     const pageToLoad = page || this.currentMoviePage();
-    const hadItems = this.movies().length > 0;
+    const targetKey = `${list}_page${pageToLoad}`;
+    const isSameDataset = this.loadedMovieKey === targetKey && this.movies().length > 0;
     let subscribing = true;
     let emittedSync = false;
 
@@ -764,6 +767,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           if (isSyncHit) {
             emittedSync = true;
           }
+          this.loadedMovieKey = targetKey;
           this.movies.set(data as Movie[]);
           this.isLoadingMovies.set(false);
           this.isRefreshingMovies.set(false);
@@ -787,7 +791,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     subscribing = false;
 
     if (!emittedSync) {
-      if (hadItems) {
+      if (isSameDataset) {
         this.isRefreshingMovies.set(true);
       } else {
         this.isLoadingMovies.set(true);
@@ -817,7 +821,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
     // Use provided page or current page from signal
     const pageToLoad = page || this.currentTVShowPage();
-    const hadItems = this.tvShows().length > 0;
+    const targetKey = `${list}_page${pageToLoad}`;
+    const isSameDataset = this.loadedTVShowKey === targetKey && this.tvShows().length > 0;
     let subscribing = true;
     let emittedSync = false;
 
@@ -833,6 +838,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           if (isSyncHit) {
             emittedSync = true;
           }
+          this.loadedTVShowKey = targetKey;
           this.tvShows.set(data as TvShow[]);
           this.isLoadingTVShows.set(false);
           this.isRefreshingTVShows.set(false);
@@ -856,7 +862,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     subscribing = false;
 
     if (!emittedSync) {
-      if (hadItems) {
+      if (isSameDataset) {
         this.isRefreshingTVShows.set(true);
       } else {
         this.isLoadingTVShows.set(true);
