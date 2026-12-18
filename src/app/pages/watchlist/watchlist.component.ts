@@ -7,13 +7,14 @@ import { ToastService } from '../../services/toast/toast.service';
 import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
 import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 import { MovieDetails, TvShowDetails, Watchlist } from '../../models/media-details.model';
 import { Movie, TvShow } from '../../models/media.model';
 
 @Component({
   selector: 'app-watchlist',
   standalone: true,
-  imports: [CommonModule, MediaCardComponent, MediaGridSkeletonComponent, IconComponent],
+  imports: [CommonModule, MediaCardComponent, MediaGridSkeletonComponent, IconComponent, ReelCameraComponent],
   templateUrl: './watchlist.component.html',
   styleUrl: './watchlist.component.scss'
 })

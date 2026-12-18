@@ -41,7 +41,7 @@
           <img [src]="imagePreview()" alt="Selected screenshot" />
         } @else {
           <label for="movie-screenshot" class="drop-placeholder">
-            <app-icon name="upload" [size]="28"></app-icon>
+            <app-reel-camera [size]="46" mode="ambient" [spinning]="false"></app-reel-camera>
             <span class="drop-title">Choose a movie or TV screenshot</span>
             <span class="drop-hint">JPEG, PNG, or WebP &middot; Max 5MB</span>
           </label>

@@ -71,7 +71,7 @@
                   [disabled]="isLoadingTrailer()"
                   (click)="watchFeaturedTrailer(hero, entry.type)">
                   @if (isLoadingTrailer()) {
-                    <span class="hero-btn-spinner" aria-hidden="true"></span>
+                    <app-reel-camera [size]="18" mode="loading"></app-reel-camera>
                     <span>Loading Trailer...</span>
                   } @else {
                     <span>Watch Trailer</span>
@@ -171,7 +171,10 @@
     @if (showSearchResults()) {
       @if (isSearching() && searchResults().length === 0) {
         <div class="search-skeleton-shell" role="status" aria-busy="true">
-          <div class="skeleton skeleton-title" style="width: 240px; height: 22px; margin-bottom: 1.25rem;" aria-hidden="true"></div>
+          <p class="skeleton-status-caption" style="margin-bottom: 1.25rem;">
+            <app-reel-camera [size]="24" mode="loading"></app-reel-camera>
+            <span>Searching titles…</span>
+          </p>
           <app-media-grid-skeleton [count]="6" ariaLabel="Searching titles"></app-media-grid-skeleton>
         </div>
       } @else {
@@ -275,6 +278,7 @@
         <div class="trailer-modal-bar">
           <div class="trailer-modal-title">
             @if (trailerMedia(); as media) {
+              <app-reel-camera [size]="20" mode="ambient"></app-reel-camera>
               <span>{{ getFeaturedTitle(media.item) }}</span>
               <span class="trailer-modal-tag">Official Trailer</span>
             }

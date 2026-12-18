@@ -52,6 +52,7 @@
   </div>
 } @else {
   <div class="no-results">
+    <app-reel-camera [size]="44" mode="ambient" [spinning]="false"></app-reel-camera>
     <p>No results found for "{{ searchQuery() }}" in {{ searchType() === 'movie' ? 'Movies' : 'TV Shows' }}</p>
     <button class="btn btn-primary btn-switch-type" (click)="onSwitchType()">
       Search in {{ searchType() === 'movie' ? 'TV Shows' : 'Movies' }}
