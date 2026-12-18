@@ -1,5 +1,14 @@
 <div class="container watchlist-page">
-  @if (!isAuthenticated) {
+  @if (isLoading) {
+    <div class="watchlist-header" aria-hidden="true">
+      <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+        <div class="skeleton skeleton-title" style="width: 200px; height: 32px;"></div>
+        <div class="skeleton skeleton-line" style="width: 160px;"></div>
+      </div>
+      <div class="skeleton skeleton-pill" style="width: 148px; height: 40px;"></div>
+    </div>
+    <app-media-grid-skeleton [count]="8" ariaLabel="Loading your watchlist"></app-media-grid-skeleton>
+  } @else if (!isAuthenticated) {
     <div class="page-header">
       <h1>My Watchlist</h1>
       <p class="page-description">Movies and TV shows you want to watch</p>
@@ -10,15 +19,6 @@
       <h2>Sign in required</h2>
       <p>Sign in with your Google account to save and manage your personal watchlist.</p>
     </div>
-  } @else if (isLoading) {
-    <div class="watchlist-header" aria-hidden="true">
-      <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-        <div class="skeleton skeleton-title" style="width: 200px; height: 32px;"></div>
-        <div class="skeleton skeleton-line" style="width: 160px;"></div>
-      </div>
-      <div class="skeleton skeleton-pill" style="width: 148px; height: 40px;"></div>
-    </div>
-    <app-media-grid-skeleton [count]="8" ariaLabel="Loading your watchlist"></app-media-grid-skeleton>
   } @else {
     @if (watchlist$ | async; as watchlist) {
       <div class="watchlist-header">

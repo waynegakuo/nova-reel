@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { Movie, TvShow } from '../../models/media.model';
 import { MediaService } from '../../services/media/media.service';
+import { AuthService } from '../../services/auth/auth.service';
 import { ToastService } from '../../services/toast/toast.service';
 import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
 import { MovieDetails, TvShowDetails, Favorite, Video } from '../../models/media-details.model';
@@ -216,8 +217,10 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toastService = inject(ToastService);
+  private readonly authService = inject(AuthService);
   private readonly trailerKeyCache = new Map<string, string | null>();
   private backdropLoadSeq = 0;
+  private pendingAuthTab: 'For You' | 'Favorites' | null = null;
 
   constructor() {
     effect(() => {
@@ -252,6 +255,24 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       const img = this.backdropImgA()?.nativeElement;
       if (img && img.complete && img.naturalWidth > 0) {
         this.revealInitialBackdrop(img);
+      }
+    });
+
+    // Resume authenticated tabs (For You / Favorites) once client-side Firebase Auth finishes restoring session
+    effect(() => {
+      const authLoading = this.authService.isLoading();
+      this.authService.isAuthenticated(); // track auth changes (e.g. sign-in on For You / Favorites)
+      if (!isPlatformBrowser(this.platformId) || authLoading) return;
+
+      const tab = this.pendingAuthTab || (this.activeTab() === 'For You' || this.activeTab() === 'Favorites' ? this.activeTab() as 'For You' | 'Favorites' : null);
+      if (!tab) return;
+
+      if (tab === 'For You' && this.forYouRecommendations().length === 0 && (this.pendingAuthTab === 'For You' || (this.authService.isAuthenticated() && this.error()))) {
+        this.pendingAuthTab = null;
+        this.loadAiRecommendations(false, false, true, 'For You');
+      } else if (tab === 'Favorites' && this.favorites().length === 0 && (this.pendingAuthTab === 'Favorites' || (this.authService.isAuthenticated() && this.error()))) {
+        this.pendingAuthTab = null;
+        this.loadFavorites();
       }
     });
   }
@@ -720,12 +741,27 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     const tabForRecommendations = targetTab || this.activeTab();
     const loadingSignal = tabForRecommendations === 'For You' ? this.isLoadingForYou : this.isLoadingSmartRecs;
 
+    // Never invoke authenticated Firebase/AI flows during SSR or before client Auth finishes restoring
+    if (!isPlatformBrowser(this.platformId) || this.authService.isLoading()) {
+      if (tabForRecommendations === 'For You') {
+        this.pendingAuthTab = 'For You';
+        loadingSignal.set(true);
+      }
+      return;
+    }
+
     // For You: retain cached picks on screen and refresh in the background instead of replacing with a skeleton
     if (tabForRecommendations === 'For You' && this.forYouRecommendations().length > 0) {
       this.error.set(null);
       if (forceRefresh) {
         this.mediaService.refreshForYouInBackground(this.forYouRecommendations(), 5);
       }
+      return;
+    }
+
+    if (!this.authService.isAuthenticated()) {
+      loadingSignal.set(false);
+      this.error.set('You must be logged in to get personalized recommendations.');
       return;
     }
 
@@ -839,6 +875,15 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   // Method to load favorites from Firestore
   loadFavorites(): void {
+    // Wait for client-side Firebase Auth restoration instead of calling Firestore during SSR
+    if (!isPlatformBrowser(this.platformId) || this.authService.isLoading()) {
+      this.pendingAuthTab = 'Favorites';
+      if (this.favorites().length === 0) {
+        this.isLoadingFavorites.set(true);
+      }
+      return;
+    }
+
     // Only show skeleton when there are no cached favorites on screen yet
     if (this.favorites().length === 0) {
       this.isLoadingFavorites.set(true);

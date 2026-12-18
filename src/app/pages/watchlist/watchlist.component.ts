@@ -1,5 +1,5 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, PLATFORM_ID, effect, inject } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Observable } from 'rxjs';
 import { MediaService } from '../../services/media/media.service';
 import { AuthService } from '../../services/auth/auth.service';
@@ -18,25 +18,33 @@ import { Movie, TvShow } from '../../models/media.model';
   templateUrl: './watchlist.component.html',
   styleUrl: './watchlist.component.scss'
 })
-export class WatchlistComponent implements OnInit {
+export class WatchlistComponent {
   private mediaService = inject(MediaService);
   private authService = inject(AuthService);
   private toastService = inject(ToastService);
+  private platformId = inject(PLATFORM_ID);
 
   watchlist$: Observable<((MovieDetails | TvShowDetails) & Watchlist)[]> = new Observable();
   isLoading = true;
   isAuthenticated = false;
 
-  ngOnInit() {
-    // Check authentication status
-    this.isAuthenticated = !!this.authService.getUserId();
+  constructor() {
+    effect(() => {
+      const authLoading = this.authService.isLoading();
+      const authed = this.authService.isAuthenticated();
 
-    if (this.isAuthenticated) {
-      // Load watchlist
-      this.loadWatchlist();
-    } else {
-      this.isLoading = false;
-    }
+      if (!isPlatformBrowser(this.platformId) || authLoading) {
+        this.isLoading = true;
+        return;
+      }
+
+      this.isAuthenticated = authed;
+      if (authed) {
+        this.loadWatchlist();
+      } else {
+        this.isLoading = false;
+      }
+    });
   }
 
   loadWatchlist() {
