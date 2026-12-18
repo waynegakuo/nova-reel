@@ -52,6 +52,9 @@
   --text-secondary: #9a9aa3;
   --text-muted: #6c6c75;
 
+  --skeleton-base: #18181c;
+  --skeleton-highlight: rgba(255, 255, 255, 0.06);
+
   --font-heading: #{v.$font-heading};
   --font-body: #{v.$font-body};
 
@@ -106,6 +109,9 @@
   --text-primary: #111113;
   --text-secondary: #585863;
   --text-muted: #868692;
+
+  --skeleton-base: #ececf0;
+  --skeleton-highlight: rgba(255, 255, 255, 0.65);
 }
 
 // =============================================================================
@@ -183,6 +189,107 @@ a {
 
 .font-secondary {
   font-family: var(--font-body);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// =============================================================================
+// Ghost Skeletons & Compositor-Only Shimmer (CLS-Safe, Dark & Light Aware)
+// =============================================================================
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--skeleton-base);
+  border-radius: var(--radius-md);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--skeleton-highlight) 50%,
+      transparent 100%
+    );
+    animation: skeletonShimmer 1.5s infinite ease-in-out;
+    will-change: transform;
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    display: none;
+  }
+}
+
+.skeleton-pill {
+  border-radius: var(--radius-pill);
+}
+
+.skeleton-circle {
+  border-radius: 50%;
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+}
+
+.skeleton-title {
+  height: 28px;
+  border-radius: 8px;
+}
+
+.skeleton-status-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin: 0;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--accent-primary);
+    flex-shrink: 0;
+  }
+}
+
+.reasoning-skeleton {
+  background-color: var(--bg-surface);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
 }
 
 // =============================================================================
