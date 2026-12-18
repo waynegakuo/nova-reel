@@ -1,5 +1,5 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, ElementRef, Input, Output, EventEmitter, PLATFORM_ID, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { Movie, TvShow } from '../../../models/media.model';
 import { IconComponent } from '../icon/icon.component';
@@ -13,6 +13,10 @@ import { IconComponent } from '../icon/icon.component';
 })
 export class MediaCardComponent {
   private readonly router = inject(Router);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly posterImg = viewChild<ElementRef<HTMLImageElement>>('posterImg');
+
+  readonly imageLoaded = signal<boolean>(false);
 
   @Input() item!: Movie | TvShow;
   @Input() type: 'movie' | 'tvshow' | undefined = 'movie';
@@ -21,6 +25,29 @@ export class MediaCardComponent {
   @Output() share = new EventEmitter<{ item: Movie | TvShow; type: string }>();
   @Output() removeFromFavorites = new EventEmitter<number>();
   @Output() removeFromWatchlist = new EventEmitter<number>();
+
+  constructor() {
+    afterNextRender(() => {
+      if (!isPlatformBrowser(this.platformId) || this.imageLoaded()) return;
+      const img = this.posterImg()?.nativeElement;
+      if (img && img.complete && img.naturalWidth > 0) {
+        this.imageLoaded.set(true);
+      }
+    });
+  }
+
+  onImageLoad(): void {
+    this.imageLoaded.set(true);
+  }
+
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img && !img.src.endsWith('assets/images/no-poster.png')) {
+      img.removeAttribute('srcset');
+      img.src = 'assets/images/no-poster.png';
+    }
+    this.imageLoaded.set(true);
+  }
 
   isMovie(): boolean {
     if (this.type === 'movie' || this.type === 'tvshow') {

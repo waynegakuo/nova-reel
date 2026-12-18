@@ -1,6 +1,7 @@
 <article class="media-card" (click)="onViewDetails()" tabindex="0" (keydown.enter)="onViewDetails()">
   <div class="media-poster">
     <img
+      #posterImg
       [src]="getImageUrl(item.poster_path)"
       [attr.srcset]="getImageSrcSet(item.poster_path)"
       sizes="(max-width: 768px) 45vw, 220px"
@@ -9,7 +10,9 @@
       height="513"
       loading="lazy"
       decoding="async"
-      onerror="this.src='assets/images/no-poster.png'"
+      [class.loaded]="imageLoaded()"
+      (load)="onImageLoad()"
+      (error)="onImageError($event)"
     />
 
     <div class="poster-actions">
