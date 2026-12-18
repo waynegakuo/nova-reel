@@ -18,7 +18,67 @@
 
       <div class="hero-scrim"></div>
       <div class="container hero-inner">
-        @if (!displayedHero()) {
+        @if (displayedHero(); as currentHero) {
+          @for (entry of [currentHero]; track entry.item.id + '-' + entry.type) {
+            @let hero = entry.item;
+            <div class="hero-copy" [class.hero-copy-animate]="animateHeroCopy()">
+              <div class="hero-eyebrow">
+                <span class="hero-dot"></span>
+                <span>Featured {{ entry.type === 'tv' ? 'TV Show' : 'Movie' }}</span>
+                @if (getFeaturedDate(hero)) {
+                  <span class="hero-sep">&middot;</span>
+                  <span class="tabular-nums">{{ getFeaturedDate(hero) | date:'yyyy' }}</span>
+                }
+                @if (hero.vote_average > 0) {
+                  <span class="hero-sep">&middot;</span>
+                  <span class="hero-rating tabular-nums">
+                    <app-icon name="star" [size]="13" [filled]="true"></app-icon>
+                    {{ hero.vote_average.toFixed(1) }}
+                  </span>
+                }
+              </div>
+
+              <h1 class="hero-title">{{ getFeaturedTitle(hero) }}</h1>
+
+              @if (hero.overview) {
+                <p class="hero-overview">{{ hero.overview }}</p>
+              }
+
+              <div class="hero-actions">
+                <button
+                  type="button"
+                  class="btn hero-btn-primary"
+                  [disabled]="isLoadingTrailer()"
+                  (click)="watchFeaturedTrailer(hero, entry.type)">
+                  @if (isLoadingTrailer()) {
+                    <span class="hero-btn-spinner" aria-hidden="true"></span>
+                    <span>Loading Trailer...</span>
+                  } @else {
+                    <span>Watch Trailer</span>
+                    <app-icon name="play" [size]="14" [filled]="true"></app-icon>
+                  }
+                </button>
+
+                <button
+                  type="button"
+                  class="btn hero-btn-secondary"
+                  (click)="navigateToDetails(hero, entry.type)">
+                  <span>Details</span>
+                  <app-icon name="chevron-right" [size]="16"></app-icon>
+                </button>
+
+                <button
+                  type="button"
+                  class="btn hero-btn-icon"
+                  (click)="onShareMedia({ item: hero, type: entry.type === 'tv' ? 'tvshow' : 'movie' })"
+                  aria-label="Share featured title"
+                  title="Share">
+                  <app-icon name="share-2" [size]="16"></app-icon>
+                </button>
+              </div>
+            </div>
+          }
+        } @else {
           <div class="hero-copy hero-copy-skeleton" role="status" aria-busy="true">
             <span class="sr-only">Loading featured title</span>
             <div class="skeleton hero-sk skeleton-pill" style="width: 170px; height: 18px;" aria-hidden="true"></div>
@@ -28,65 +88,6 @@
             <div class="hero-actions" aria-hidden="true">
               <div class="skeleton hero-sk skeleton-pill" style="width: 152px; height: 40px;"></div>
               <div class="skeleton hero-sk skeleton-pill" style="width: 112px; height: 40px;"></div>
-            </div>
-          </div>
-        }
-        @for (entry of displayedHero() ? [displayedHero()!] : []; track entry.item.id + '-' + entry.type) {
-          @let hero = entry.item;
-          <div class="hero-copy">
-            <div class="hero-eyebrow">
-              <span class="hero-dot"></span>
-              <span>Featured {{ entry.type === 'tv' ? 'TV Show' : 'Movie' }}</span>
-              @if (getFeaturedDate(hero)) {
-                <span class="hero-sep">&middot;</span>
-                <span class="tabular-nums">{{ getFeaturedDate(hero) | date:'yyyy' }}</span>
-              }
-              @if (hero.vote_average > 0) {
-                <span class="hero-sep">&middot;</span>
-                <span class="hero-rating tabular-nums">
-                  <app-icon name="star" [size]="13" [filled]="true"></app-icon>
-                  {{ hero.vote_average.toFixed(1) }}
-                </span>
-              }
-            </div>
-
-            <h1 class="hero-title">{{ getFeaturedTitle(hero) }}</h1>
-
-            @if (hero.overview) {
-              <p class="hero-overview">{{ hero.overview }}</p>
-            }
-
-            <div class="hero-actions">
-              <button
-                type="button"
-                class="btn hero-btn-primary"
-                [disabled]="isLoadingTrailer()"
-                (click)="watchFeaturedTrailer(hero, entry.type)">
-                @if (isLoadingTrailer()) {
-                  <span class="hero-btn-spinner" aria-hidden="true"></span>
-                  <span>Loading Trailer...</span>
-                } @else {
-                  <span>Watch Trailer</span>
-                  <app-icon name="play" [size]="14" [filled]="true"></app-icon>
-                }
-              </button>
-
-              <button
-                type="button"
-                class="btn hero-btn-secondary"
-                (click)="navigateToDetails(hero, entry.type)">
-                <span>Details</span>
-                <app-icon name="chevron-right" [size]="16"></app-icon>
-              </button>
-
-              <button
-                type="button"
-                class="btn hero-btn-icon"
-                (click)="onShareMedia({ item: hero, type: entry.type === 'tv' ? 'tvshow' : 'movie' })"
-                aria-label="Share featured title"
-                title="Share">
-                <app-icon name="share-2" [size]="16"></app-icon>
-              </button>
             </div>
           </div>
         }
@@ -142,7 +143,8 @@
             [activeTab]="activeTab()"
             [movies]="movies()"
             [tvShows]="tvShows()"
-            [isLoading]="isLoading()"
+            [isLoading]="isDiscoverLoading()"
+            [isRefreshing]="isDiscoverRefreshing()"
             [error]="error()"
             [movieCategories]="movieCategories"
             [tvShowCategories]="tvShowCategories"
@@ -162,7 +164,7 @@
         @if (activeTab() === 'Favorites') {
           <app-favorites
             [favorites]="favorites()"
-            [isLoading]="isLoading()"
+            [isLoading]="isLoadingFavorites()"
             [error]="error()"
             (shareMedia)="onShareMedia($event)"
             (refreshFavorites)="loadFavorites()">
@@ -173,7 +175,7 @@
           <app-smart-recommendations
             [smartRecommendations]="smartRecommendations()"
             [smartRecommendationReasoning]="smartRecommendationReasoning()"
-            [isLoading]="isLoading()"
+            [isLoading]="isLoadingSmartRecs()"
             [error]="error()"
             [recommendationHistory]="recommendationHistory()"
             [showHistory]="showHistory()"
@@ -195,7 +197,7 @@
           <app-for-you
             [forYouRecommendations]="forYouRecommendations()"
             [forYouRecommendationReasoning]="forYouRecommendationReasoning()"
-            [isLoading]="isLoading()"
+            [isLoading]="isLoadingForYou()"
             [error]="error()"
             (loadAiRecommendations)="loadAiRecommendations($event, false, true, 'For You')"
             (shareMedia)="onShareMedia($event)"
@@ -205,7 +207,7 @@
 
         @if (activeTab() === 'Guess the Movie') {
           <app-guess-the-movie
-            [isLoading]="isLoading()"
+            [isLoading]="false"
             [error]="error()">
           </app-guess-the-movie>
         }

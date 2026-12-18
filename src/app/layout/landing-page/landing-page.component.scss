@@ -75,7 +75,10 @@
   flex-direction: column;
   gap: 0.9rem;
   pointer-events: auto;
-  animation: heroCopyIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  &.hero-copy-animate {
+    animation: heroCopyIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 @keyframes heroCopyIn {

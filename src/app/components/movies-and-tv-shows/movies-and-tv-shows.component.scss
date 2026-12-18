@@ -2,3 +2,36 @@
   display: flex;
   flex-direction: column;
 }
+
+.catalog-grid-shell {
+  transition: opacity 200ms ease;
+
+  &.is-refreshing {
+    opacity: 0.55;
+  }
+}
+
+.grid-swap-animate {
+  animation: gridSwapIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes gridSwapIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-grid-shell {
+    transition: none;
+  }
+
+  .grid-swap-animate {
+    animation: none;
+  }
+}

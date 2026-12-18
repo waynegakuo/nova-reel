@@ -10,7 +10,7 @@ import { MovieDetails, TvShowDetails, ProductionCompany, Network, Crew, Video, P
 import { WatchProvidersResponse } from '../../models/watch-providers.model';
 import { TriviaGameRequest } from '../../models/trivia.model';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import {Subject, takeUntil} from 'rxjs';
+import {Subject, Subscription, takeUntil} from 'rxjs';
 import { AuthService } from '../../services/auth/auth.service';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { SeoService } from '../../services/seo/seo.service';
@@ -109,16 +109,25 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
     });
   }
 
+  private detailsSub?: Subscription;
+  private providersSub?: Subscription;
+
   loadMediaDetails(): void {
-    this.isLoading.set(true);
+    const isSameLoaded =
+      (this.mediaType() === 'movie' && this.movieDetails()?.id === this.mediaId()) ||
+      (this.mediaType() === 'tvshow' && this.tvShowDetails()?.id === this.mediaId());
+    let emittedSync = false;
+
     this.error.set(null);
     this.isFavorited.set(false); // Reset favorite status
     this.isInWatchlist.set(false); // Reset watchlist status
     this.watchProviders.set(null); // Reset watch providers
+    this.detailsSub?.unsubscribe();
 
     if (this.mediaType() === 'movie') {
-      this.mediaService.getMovieDetails(this.mediaId()).pipe(takeUntil(this.destroy$)).subscribe({
+      this.detailsSub = this.mediaService.getMovieDetails(this.mediaId()).pipe(takeUntil(this.destroy$)).subscribe({
         next: (details) => {
+          emittedSync = true;
           this.movieDetails.set(details);
           this.isLoading.set(false);
           this.updateSeo(details);
@@ -135,8 +144,9 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
         }
       });
     } else {
-      this.mediaService.getTVShowDetails(this.mediaId()).pipe(takeUntil(this.destroy$)).subscribe({
+      this.detailsSub = this.mediaService.getTVShowDetails(this.mediaId()).pipe(takeUntil(this.destroy$)).subscribe({
         next: (details) => {
+          emittedSync = true;
           this.tvShowDetails.set(details);
           this.isLoading.set(false);
           this.updateSeo(details);
@@ -153,11 +163,16 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
         }
       });
     }
+
+    if (!emittedSync && !isSameLoaded) {
+      this.isLoading.set(true);
+    }
   }
 
   loadWatchProviders(): void {
     const type = this.mediaType() === 'movie' ? 'movie' : 'tv';
-    this.mediaService.getWatchProviders(this.mediaId(), type)
+    this.providersSub?.unsubscribe();
+    this.providersSub = this.mediaService.getWatchProviders(this.mediaId(), type)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (providers) => {
@@ -910,6 +925,8 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.seoService.removeJsonLd();
+    this.detailsSub?.unsubscribe();
+    this.providersSub?.unsubscribe();
     // Complete the subject to unsubscribe from all subscriptions
     this.destroy$.next();
     this.destroy$.complete();

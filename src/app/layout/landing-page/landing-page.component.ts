@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Movie, TvShow } from '../../models/media.model';
 import { MediaService } from '../../services/media/media.service';
 import { ToastService } from '../../services/toast/toast.service';
-import { Observable, Subject, takeUntil } from 'rxjs';
+import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
 import { MovieDetails, TvShowDetails, Favorite, Video } from '../../models/media-details.model';
 import { AiRecommendation } from '../../models/ai-recommendations.model';
 import { SearchBarComponent } from '../../shared/components/search/search-bar/search-bar.component';
@@ -65,8 +65,23 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   activeTab = signal<string>('Movies');
   activeMovieCategory = signal<string>('popular');
   activeTVShowCategory = signal<string>('popular');
-  isLoading = signal<boolean>(true);
+
+  // Per-tab loading states (prevents background tab fetches from hiding active cached content)
+  isLoadingMovies = signal<boolean>(false);
+  isRefreshingMovies = signal<boolean>(false);
+  isLoadingTVShows = signal<boolean>(false);
+  isRefreshingTVShows = signal<boolean>(false);
+  isLoadingFavorites = signal<boolean>(false);
+  isLoadingForYou = signal<boolean>(false);
+  isLoadingSmartRecs = signal<boolean>(false);
   error = signal<string | null>(null);
+
+  readonly isDiscoverLoading = computed(() =>
+    this.activeTab() === 'TV Shows' ? this.isLoadingTVShows() : this.isLoadingMovies()
+  );
+  readonly isDiscoverRefreshing = computed(() =>
+    this.activeTab() === 'TV Shows' ? this.isRefreshingTVShows() : this.isRefreshingMovies()
+  );
 
   // Recommendation history signals
   recommendationHistory = signal<RecommendationHistoryEntry[]>([]);
@@ -138,6 +153,10 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   readonly activeBackdropSlot = signal<'A' | 'B'>('A');
   readonly hasHeroBackdrop = signal<boolean>(false);
   readonly displayedHero = signal<{ item: Movie | TvShow; type: 'movie' | 'tv' } | null>(null);
+  readonly animateHeroCopy = signal<boolean>(false);
+
+  private moviesSub?: Subscription;
+  private tvShowsSub?: Subscription;
 
   // Hero trailer modal state
   readonly isLoadingTrailer = signal<boolean>(false);
@@ -168,6 +187,23 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Synchronously commits the first hero when data is already available from SSR / TransferState
+   * so client hydration matches server-rendered HTML with zero skeleton overlap or flicker.
+   */
+  private syncInitialHeroIfNeeded(): void {
+    if (this.displayedHero()) return;
+    const item = this.featuredItem();
+    if (!item) return;
+    const type = this.featuredType();
+    const url = item.backdrop_path ? this.getBackdropUrl(item.backdrop_path) : '';
+    this.backdropSlotA.set(url);
+    this.activeBackdropSlot.set('A');
+    this.hasHeroBackdrop.set(true);
+    this.animateHeroCopy.set(false);
+    this.displayedHero.set({ item, type });
+  }
+
   private transitionHero(item: Movie | TvShow, type: 'movie' | 'tv', nextUrl: string): void {
     const seq = ++this.backdropLoadSeq;
 
@@ -187,6 +223,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         this.backdropSlotB.set(nextUrl);
       }
 
+      this.animateHeroCopy.set(isPlatformBrowser(this.platformId));
       this.displayedHero.set({ item, type });
 
       if (isPlatformBrowser(this.platformId)) {
@@ -391,6 +428,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.seoService.removeJsonLd();
+    this.moviesSub?.unsubscribe();
+    this.tvShowsSub?.unsubscribe();
     // Complete the subject to unsubscribe from all subscriptions
     this.destroy$.next();
     this.destroy$.complete();
@@ -524,11 +563,12 @@ export class LandingPageComponent implements OnInit, OnDestroy {
    * @param targetTab - The target tab for which to load recommendations (default: current active tab)
    */
   loadAiRecommendations(forceRefresh: boolean = false, useNaturalLanguage: boolean = true, preserveQuery: boolean = true, targetTab?: string): void {
-    this.isLoading.set(true);
-    this.error.set(null);
-
     // Capture the target tab at the start to avoid race conditions
     const tabForRecommendations = targetTab || this.activeTab();
+    const loadingSignal = tabForRecommendations === 'For You' ? this.isLoadingForYou : this.isLoadingSmartRecs;
+
+    loadingSignal.set(true);
+    this.error.set(null);
 
     // Determine which natural language query to use
     let queryToUse: string | undefined = undefined;
@@ -559,7 +599,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
             this.smartRecommendationReasoning.set(data.reasoning ?? null);
           }
 
-          this.isLoading.set(false);
+          loadingSignal.set(false);
 
           // Save to history if this was a natural language query with results
           if (naturalLanguageQuery && data.recommendations.length > 0) {
@@ -573,7 +613,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           } else {
             this.error.set('Failed to load recommendations. Please try again later.');
           }
-          this.isLoading.set(false);
+          loadingSignal.set(false);
         }
       });
   }
@@ -628,7 +668,10 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   // Method to load favorites from Firestore
   loadFavorites(): void {
-    this.isLoading.set(true);
+    // Only show skeleton when there are no cached favorites on screen yet
+    if (this.favorites().length === 0) {
+      this.isLoadingFavorites.set(true);
+    }
     this.error.set(null);
 
     this.mediaService.getFavorites()
@@ -636,12 +679,12 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (data) => {
           this.favorites.set(data);
-          this.isLoading.set(false);
+          this.isLoadingFavorites.set(false);
         },
         error: (err) => {
           console.error('Error loading favorites:', err);
           this.error.set('Failed to load favorites. Please try again later.');
-          this.isLoading.set(false);
+          this.isLoadingFavorites.set(false);
         }
       });
   }
@@ -655,18 +698,29 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
     // Use provided page or current page from signal
     const pageToLoad = page || this.currentMoviePage();
+    const hadItems = this.movies().length > 0;
+    let subscribing = true;
+    let emittedSync = false;
 
-    this.isLoading.set(true);
     this.error.set(null);
     this.activeMovieCategory.set(list);
+    this.moviesSub?.unsubscribe();
 
-    this.mediaService.getMovies(list, forceRefresh, pageToLoad)
+    this.moviesSub = this.mediaService.getMovies(list, forceRefresh, pageToLoad)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
-          // Type assertion to ensure we're dealing with Movie[]
+          const isSyncHit = subscribing;
+          if (isSyncHit) {
+            emittedSync = true;
+          }
           this.movies.set(data as Movie[]);
-          this.isLoading.set(false);
+          this.isLoadingMovies.set(false);
+          this.isRefreshingMovies.set(false);
+
+          if (!this.displayedHero() && (!isPlatformBrowser(this.platformId) || isSyncHit)) {
+            this.syncInitialHeroIfNeeded();
+          }
 
           // If page was provided, update current page signal
           if (page) {
@@ -676,9 +730,19 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         error: (err) => {
           console.error('Error loading movies:', err);
           this.error.set('Failed to load movies. Please try again later.');
-          this.isLoading.set(false);
+          this.isLoadingMovies.set(false);
+          this.isRefreshingMovies.set(false);
         }
       });
+    subscribing = false;
+
+    if (!emittedSync) {
+      if (hadItems) {
+        this.isRefreshingMovies.set(true);
+      } else {
+        this.isLoadingMovies.set(true);
+      }
+    }
   }
 
   // Method to refresh movies data
@@ -703,18 +767,29 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
     // Use provided page or current page from signal
     const pageToLoad = page || this.currentTVShowPage();
+    const hadItems = this.tvShows().length > 0;
+    let subscribing = true;
+    let emittedSync = false;
 
-    this.isLoading.set(true);
     this.error.set(null);
     this.activeTVShowCategory.set(list);
+    this.tvShowsSub?.unsubscribe();
 
-    this.mediaService.getTVShows(list, forceRefresh, pageToLoad)
+    this.tvShowsSub = this.mediaService.getTVShows(list, forceRefresh, pageToLoad)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
-          // Type assertion to ensure we're dealing with TvShow[]
+          const isSyncHit = subscribing;
+          if (isSyncHit) {
+            emittedSync = true;
+          }
           this.tvShows.set(data as TvShow[]);
-          this.isLoading.set(false);
+          this.isLoadingTVShows.set(false);
+          this.isRefreshingTVShows.set(false);
+
+          if (!this.displayedHero() && (!isPlatformBrowser(this.platformId) || isSyncHit)) {
+            this.syncInitialHeroIfNeeded();
+          }
 
           // If page was provided, update current page signal
           if (page) {
@@ -724,9 +799,19 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         error: (err) => {
           console.error('Error loading TV shows:', err);
           this.error.set('Failed to load TV shows. Please try again later.');
-          this.isLoading.set(false);
+          this.isLoadingTVShows.set(false);
+          this.isRefreshingTVShows.set(false);
         }
       });
+    subscribing = false;
+
+    if (!emittedSync) {
+      if (hadItems) {
+        this.isRefreshingTVShows.set(true);
+      } else {
+        this.isLoadingTVShows.set(true);
+      }
+    }
   }
 
   // Method to refresh TV shows data

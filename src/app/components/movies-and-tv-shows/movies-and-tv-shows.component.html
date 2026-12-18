@@ -28,12 +28,18 @@
     </button>
   </div>
 } @else if (activeTab === 'Movies') {
-  <app-media-grid
-    [items]="movies"
-    type="movie"
-    emptyMessage="No movies found."
-    (share)="onShareMedia($event)">
-  </app-media-grid>
+  <div class="catalog-grid-shell" [class.is-refreshing]="isRefreshing">
+    @for (v of [swapVersion]; track v) {
+      <div [class.grid-swap-animate]="v > 0">
+        <app-media-grid
+          [items]="movies"
+          type="movie"
+          emptyMessage="No movies found."
+          (share)="onShareMedia($event)">
+        </app-media-grid>
+      </div>
+    }
+  </div>
 
   <app-pagination-controls
     [currentPage]="currentMoviePage"
@@ -42,12 +48,18 @@
     (pageChange)="onMoviePageChange($event)">
   </app-pagination-controls>
 } @else if (activeTab === 'TV Shows') {
-  <app-media-grid
-    [items]="tvShows"
-    type="tvshow"
-    emptyMessage="No TV shows found."
-    (share)="onShareMedia($event)">
-  </app-media-grid>
+  <div class="catalog-grid-shell" [class.is-refreshing]="isRefreshing">
+    @for (v of [swapVersion]; track v) {
+      <div [class.grid-swap-animate]="v > 0">
+        <app-media-grid
+          [items]="tvShows"
+          type="tvshow"
+          emptyMessage="No TV shows found."
+          (share)="onShareMedia($event)">
+        </app-media-grid>
+      </div>
+    }
+  </div>
 
   <app-pagination-controls
     [currentPage]="currentTVShowPage"
