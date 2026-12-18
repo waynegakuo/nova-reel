@@ -1,11 +1,13 @@
-import { Component, PLATFORM_ID, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, HostListener, PLATFORM_ID, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { Movie, TvShow } from '../../models/media.model';
 import { MediaService } from '../../services/media/media.service';
-import { Subject, takeUntil } from 'rxjs';
-import { MovieDetails, TvShowDetails, Favorite } from '../../models/media-details.model';
+import { ToastService } from '../../services/toast/toast.service';
+import { Observable, Subject, takeUntil } from 'rxjs';
+import { MovieDetails, TvShowDetails, Favorite, Video } from '../../models/media-details.model';
 import { AiRecommendation } from '../../models/ai-recommendations.model';
 import { SearchBarComponent } from '../../shared/components/search/search-bar/search-bar.component';
 import { SearchResultsComponent } from '../../shared/components/search/search-results/search-results.component';
@@ -136,7 +138,16 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   readonly hasHeroBackdrop = signal<boolean>(false);
   readonly displayedHero = signal<{ item: Movie | TvShow; type: 'movie' | 'tv' } | null>(null);
 
+  // Hero trailer modal state
+  readonly isLoadingTrailer = signal<boolean>(false);
+  readonly showTrailerModal = signal<boolean>(false);
+  readonly trailerEmbedUrl = signal<SafeResourceUrl | null>(null);
+  readonly trailerMedia = signal<{ item: Movie | TvShow; type: 'movie' | 'tv' } | null>(null);
+
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly toastService = inject(ToastService);
+  private readonly trailerKeyCache = new Map<string, string | null>();
   private backdropLoadSeq = 0;
 
   constructor() {
@@ -201,6 +212,91 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     img.onload = () => commitSwap();
     img.onerror = () => commitSwap();
     img.src = nextUrl;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.showTrailerModal()) {
+      this.closeTrailerModal();
+    }
+  }
+
+  watchFeaturedTrailer(item: Movie | TvShow, type: 'movie' | 'tv'): void {
+    if (this.isLoadingTrailer()) return;
+
+    const cacheKey = `${type}_${item.id}`;
+    if (this.trailerKeyCache.has(cacheKey)) {
+      const cachedKey = this.trailerKeyCache.get(cacheKey);
+      if (cachedKey) {
+        this.openTrailerModal(cachedKey, item, type);
+      } else {
+        this.toastService.info('No trailer available for this title yet.');
+      }
+      return;
+    }
+
+    this.isLoadingTrailer.set(true);
+    const details$: Observable<MovieDetails | TvShowDetails> = type === 'movie'
+      ? this.mediaService.getMovieDetails(item.id)
+      : this.mediaService.getTVShowDetails(item.id);
+
+    details$.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (details: MovieDetails | TvShowDetails) => {
+        this.isLoadingTrailer.set(false);
+        const key = this.pickBestTrailerKey(details?.videos?.results || []);
+        this.trailerKeyCache.set(cacheKey, key);
+        if (key) {
+          this.openTrailerModal(key, item, type);
+        } else {
+          this.toastService.info('No trailer available for this title yet.');
+        }
+      },
+      error: (err: unknown) => {
+        console.error('Error fetching featured trailer:', err);
+        this.isLoadingTrailer.set(false);
+        this.toastService.error('Could not load trailer right now. Please try again.');
+      }
+    });
+  }
+
+  private pickBestTrailerKey(videos: Video[]): string | null {
+    if (!videos.length) return null;
+    const ytVideos = videos.filter(v => !v.site || v.site.toLowerCase() === 'youtube');
+    const pool = ytVideos.length ? ytVideos : videos;
+    const preferred =
+      pool.find(v => v.type === 'Trailer' && v.official) ||
+      pool.find(v => v.type === 'Trailer') ||
+      pool.find(v => v.type === 'Teaser') ||
+      pool[0];
+    return preferred?.key || null;
+  }
+
+  private openTrailerModal(key: string, item: Movie | TvShow, type: 'movie' | 'tv'): void {
+    const url = `https://www.youtube.com/embed/${key}?autoplay=1`;
+    this.trailerEmbedUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
+    this.trailerMedia.set({ item, type });
+    this.showTrailerModal.set(true);
+    if (this.fireAnalytics) {
+      logEvent(this.fireAnalytics, 'play_featured_trailer', {
+        media_type: type,
+        media_id: item.id,
+        video_key: key
+      });
+    }
+  }
+
+  closeTrailerModal(): void {
+    this.showTrailerModal.set(false);
+    this.trailerEmbedUrl.set(null);
+    this.trailerMedia.set(null);
+  }
+
+  exploreFromTrailerModal(): void {
+    const current = this.trailerMedia();
+    this.closeTrailerModal();
+    if (current) {
+      this.navigateToDetails(current.item, current.type);
+    }
   }
 
   getFeaturedTitle(item: Movie | TvShow): string {

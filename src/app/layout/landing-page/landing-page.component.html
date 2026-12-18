@@ -47,17 +47,32 @@
               <button
                 type="button"
                 class="btn hero-btn-primary"
-                (click)="navigateToDetails(hero, entry.type)">
-                <span>Explore Title</span>
-                <app-icon name="play" [size]="14" [filled]="true"></app-icon>
+                [disabled]="isLoadingTrailer()"
+                (click)="watchFeaturedTrailer(hero, entry.type)">
+                @if (isLoadingTrailer()) {
+                  <span class="hero-btn-spinner" aria-hidden="true"></span>
+                  <span>Loading Trailer...</span>
+                } @else {
+                  <span>Watch Trailer</span>
+                  <app-icon name="play" [size]="14" [filled]="true"></app-icon>
+                }
               </button>
 
               <button
                 type="button"
                 class="btn hero-btn-secondary"
-                (click)="onShareMedia({ item: hero, type: entry.type === 'tv' ? 'tvshow' : 'movie' })">
-                <span>Share</span>
+                (click)="navigateToDetails(hero, entry.type)">
+                <span>Details</span>
                 <app-icon name="chevron-right" [size]="16"></app-icon>
+              </button>
+
+              <button
+                type="button"
+                class="btn hero-btn-icon"
+                (click)="onShareMedia({ item: hero, type: entry.type === 'tv' ? 'tvshow' : 'movie' })"
+                aria-label="Share featured title"
+                title="Share">
+                <app-icon name="share-2" [size]="16"></app-icon>
               </button>
             </div>
           </div>
@@ -203,4 +218,37 @@
       </div>
     }
   </div>
+
+  <!-- Featured Trailer Modal -->
+  @if (showTrailerModal() && trailerEmbedUrl()) {
+    <div class="trailer-modal-backdrop" (click)="closeTrailerModal()" role="dialog" aria-modal="true" aria-label="Trailer player">
+      <div class="trailer-modal-card" (click)="$event.stopPropagation()">
+        <div class="trailer-modal-bar">
+          <div class="trailer-modal-title">
+            @if (trailerMedia(); as media) {
+              <span>{{ getFeaturedTitle(media.item) }}</span>
+              <span class="trailer-modal-tag">Official Trailer</span>
+            }
+          </div>
+          <div class="trailer-modal-actions">
+            <button type="button" class="btn btn-primary btn-small" (click)="exploreFromTrailerModal()">
+              <span>Explore Title</span>
+              <app-icon name="arrow-right" [size]="14"></app-icon>
+            </button>
+            <button type="button" class="trailer-close-btn" (click)="closeTrailerModal()" aria-label="Close trailer">
+              <app-icon name="x" [size]="18"></app-icon>
+            </button>
+          </div>
+        </div>
+        <div class="trailer-video-wrap">
+          <iframe
+            [src]="trailerEmbedUrl()!"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen>
+          </iframe>
+        </div>
+      </div>
+    </div>
+  }
 </section>
