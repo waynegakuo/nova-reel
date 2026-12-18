@@ -39,7 +39,7 @@
             <div class="hero-copy" [class.hero-copy-animate]="animateHeroCopy()">
               <div class="hero-eyebrow">
                 <span class="hero-dot"></span>
-                <span>Featured {{ entry.type === 'tv' ? 'TV Show' : 'Movie' }}</span>
+                <span>{{ entry.isFavorite ? 'Favorite' : 'Featured' }} {{ entry.type === 'tv' ? 'TV Show' : 'Movie' }}</span>
                 @if (getFeaturedDate(hero)) {
                   <span class="hero-sep">&middot;</span>
                   <span class="tabular-nums">{{ getFeaturedDate(hero) | date:'yyyy' }}</span>

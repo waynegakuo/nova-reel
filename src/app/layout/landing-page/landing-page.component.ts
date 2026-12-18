@@ -26,6 +26,8 @@ import { Analytics, logEvent } from '@angular/fire/analytics';
 import { SeoService } from '../../services/seo/seo.service';
 import { environment } from '../../../environments/environment';
 
+type HeroMediaItem = Movie | TvShow | ((MovieDetails | TvShowDetails) & Favorite);
+
 @Component({
   selector: 'app-landing-page',
   imports: [
@@ -137,22 +139,49 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     return tab === 'Movies' || tab === 'TV Shows' || tab === 'Favorites';
   });
 
-  readonly featuredItem = computed<Movie | TvShow | null>(() => {
-    const list: (Movie | TvShow)[] = this.activeTab() === 'TV Shows' ? this.tvShows() : this.movies();
+  readonly featuredItem = computed<HeroMediaItem | null>(() => {
+    const tab = this.activeTab();
+    if (tab === 'Favorites') {
+      const favs = this.favorites();
+      if (favs.length > 0) {
+        return favs.find(item => !!item.backdrop_path) ?? favs[0];
+      }
+      // Fall back cleanly to movies hero when favorites list is empty so hero & navbar contrast stay intact
+      const fallback = this.movies();
+      if (!fallback.length) return null;
+      return fallback.find(item => !!item.backdrop_path) ?? fallback[0];
+    }
+
+    const list: (Movie | TvShow)[] = tab === 'TV Shows' ? this.tvShows() : this.movies();
     if (!list.length) return null;
     return list.find(item => !!item.backdrop_path) ?? list[0];
   });
 
   readonly featuredType = computed<'movie' | 'tv'>(() => {
-    return this.activeTab() === 'TV Shows' ? 'tv' : 'movie';
+    const tab = this.activeTab();
+    if (tab === 'Favorites') {
+      const item = this.featuredItem();
+      if (item && 'mediaType' in item) {
+        return item.mediaType === 'tvshow' ? 'tv' : 'movie';
+      }
+      if (item && 'name' in item && !('title' in item)) {
+        return 'tv';
+      }
+      return 'movie';
+    }
+    return tab === 'TV Shows' ? 'tv' : 'movie';
   });
+
+  readonly isShowingFavoriteHero = computed(() =>
+    this.activeTab() === 'Favorites' && this.favorites().length > 0
+  );
 
   // Dual-layer A/B backdrop state for smooth preloaded crossfades
   readonly backdropSlotA = signal<string>('');
   readonly backdropSlotB = signal<string>('');
   readonly activeBackdropSlot = signal<'A' | 'B'>('A');
   readonly hasHeroBackdrop = signal<boolean>(false);
-  readonly displayedHero = signal<{ item: Movie | TvShow; type: 'movie' | 'tv' } | null>(null);
+  readonly displayedHero = signal<{ item: HeroMediaItem; type: 'movie' | 'tv'; isFavorite?: boolean } | null>(null);
   readonly animateHeroCopy = signal<boolean>(false);
 
   private readonly backdropImgA = viewChild<ElementRef<HTMLImageElement>>('backdropImgA');
@@ -167,7 +196,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   readonly isLoadingTrailer = signal<boolean>(false);
   readonly showTrailerModal = signal<boolean>(false);
   readonly trailerEmbedUrl = signal<SafeResourceUrl | null>(null);
-  readonly trailerMedia = signal<{ item: Movie | TvShow; type: 'movie' | 'tv' } | null>(null);
+  readonly trailerMedia = signal<{ item: HeroMediaItem; type: 'movie' | 'tv' } | null>(null);
 
   private readonly platformId = inject(PLATFORM_ID);
   private readonly sanitizer = inject(DomSanitizer);
@@ -179,16 +208,22 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     effect(() => {
       const item = this.featuredItem();
       const type = this.featuredType();
+      const isFavorite = this.isShowingFavoriteHero();
 
       if (!item) return;
 
       const currentDisplayed = this.displayedHero();
-      if (currentDisplayed && currentDisplayed.item.id === item.id && currentDisplayed.type === type) {
+      if (
+        currentDisplayed &&
+        currentDisplayed.item.id === item.id &&
+        currentDisplayed.type === type &&
+        Boolean(currentDisplayed.isFavorite) === isFavorite
+      ) {
         return;
       }
 
       const nextUrl = item.backdrop_path ? this.getBackdropUrl(item.backdrop_path) : '';
-      this.transitionHero(item, type, nextUrl);
+      this.transitionHero(item, type, nextUrl, isFavorite);
     });
 
     // If the SSR-hydrated first backdrop finished downloading before hydration, reveal it smoothly
@@ -249,7 +284,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  private transitionHero(item: Movie | TvShow, type: 'movie' | 'tv', nextUrl: string): void {
+  private transitionHero(item: HeroMediaItem, type: 'movie' | 'tv', nextUrl: string, isFavorite: boolean = false): void {
     const seq = ++this.backdropLoadSeq;
     this.initialBackdropRevealing = false;
 
@@ -270,7 +305,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       }
 
       this.animateHeroCopy.set(isPlatformBrowser(this.platformId));
-      this.displayedHero.set({ item, type });
+      this.displayedHero.set({ item, type, isFavorite });
 
       if (isPlatformBrowser(this.platformId)) {
         requestAnimationFrame(() => {
@@ -311,7 +346,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  watchFeaturedTrailer(item: Movie | TvShow, type: 'movie' | 'tv'): void {
+  watchFeaturedTrailer(item: HeroMediaItem, type: 'movie' | 'tv'): void {
     if (this.isLoadingTrailer()) return;
 
     const cacheKey = `${type}_${item.id}`;
@@ -361,7 +396,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     return preferred?.key || null;
   }
 
-  private openTrailerModal(key: string, item: Movie | TvShow, type: 'movie' | 'tv'): void {
+  private openTrailerModal(key: string, item: HeroMediaItem, type: 'movie' | 'tv'): void {
     const url = `https://www.youtube.com/embed/${key}?autoplay=1`;
     this.trailerEmbedUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
     this.trailerMedia.set({ item, type });
@@ -389,11 +424,11 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  getFeaturedTitle(item: Movie | TvShow): string {
+  getFeaturedTitle(item: HeroMediaItem): string {
     return 'title' in item ? item.title : item.name;
   }
 
-  getFeaturedDate(item: Movie | TvShow): string {
+  getFeaturedDate(item: HeroMediaItem): string {
     return 'release_date' in item ? item.release_date : item.first_air_date;
   }
 
@@ -572,7 +607,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
    * @param media - The media item
    * @param type - The type of media ('movie' or 'tv')
    */
-  navigateToDetails(media: Movie | TvShow, type: 'movie' | 'tv'): void {
+  navigateToDetails(media: HeroMediaItem, type: 'movie' | 'tv'): void {
     const routeType = type === 'tv' ? 'tvshow' : type;
     this.router.navigate(['/details', routeType, media.id]);
   }
@@ -884,7 +919,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   }
 
   // Method to handle sharing
-  onShareMedia(event: { item: Movie | TvShow, type: string }): void {
+  onShareMedia(event: { item: HeroMediaItem, type: string }): void {
     const title = 'title' in event.item ? event.item.title : event.item.name;
     const isTv = event.type === 'tv' || event.type === 'tvshow';
     const typeLabel = isTv ? 'TV Show' : 'Movie';
