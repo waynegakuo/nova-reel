@@ -2,8 +2,13 @@
   <div class="media-poster">
     <img
       [src]="getImageUrl(item.poster_path)"
+      [attr.srcset]="getImageSrcSet(item.poster_path)"
+      sizes="(max-width: 768px) 45vw, 220px"
       [alt]="getTitle()"
+      width="342"
+      height="513"
       loading="lazy"
+      decoding="async"
       onerror="this.src='assets/images/no-poster.png'"
     />
 

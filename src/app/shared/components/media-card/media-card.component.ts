@@ -72,6 +72,14 @@ export class MediaCardComponent {
       return posterPath;
     }
     const path = posterPath.startsWith('/') ? posterPath : `/${posterPath}`;
-    return `https://image.tmdb.org/t/p/w500${path}`;
+    return `https://image.tmdb.org/t/p/w342${path}`;
+  }
+
+  getImageSrcSet(posterPath: string): string | null {
+    if (!posterPath || posterPath.startsWith('http')) {
+      return null;
+    }
+    const path = posterPath.startsWith('/') ? posterPath : `/${posterPath}`;
+    return `https://image.tmdb.org/t/p/w342${path} 342w, https://image.tmdb.org/t/p/w500${path} 500w`;
   }
 }
