@@ -3,296 +3,219 @@
   display: flex;
   align-items: center;
 
+  &.over-hero {
+    .user-profile-trigger {
+      color: #f5f5f7;
 
-  .loading-spinner {
-    color: black;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.6rem;
-
-    .animate-spin {
-      animation: spin 1s linear infinite;
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.14);
+      }
     }
 
-    .material-icons {
-      font-size: 1.1rem;
-    }
-  }
-}
+    .sign-in-btn {
+      background-color: #ffffff;
+      color: #0f0f10;
 
-// Error message
-.error-message {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  background-color: #f44336;
-  color: white;
-  padding: 8px 12px;
-  border-radius: 4px;
-  margin-top: 8px;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-
-  .close-btn {
-    background: none;
-    border: none;
-    color: white;
-    font-size: 18px;
-    margin-left: 8px;
-    cursor: pointer;
-    padding: 0 4px;
-
-    &:hover {
-      opacity: 0.8;
+      &:hover:not(:disabled) {
+        background-color: #e5e5ea;
+      }
     }
   }
 }
 
-// Loading spinner
-.loading-spinner, .btn-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50%;
-  border-top-color: #fff;
-  animation: spin 1s ease-in-out infinite;
-}
-
-.btn-spinner {
-  width: 16px;
-  height: 16px;
-  margin: 0 auto;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-// Sign in button
-.sign-in-btn {
+.auth-loading {
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  background-color: white;
-  color: #757575;
-  border: 1px solid #dadce0;
-  border-radius: 4px;
-  padding: 8px 16px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
 
-  &:hover {
-    background-color: #f8f9fa;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+.btn-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--border-strong);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+.sign-in-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 34px;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, opacity 150ms ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--btn-primary-hover);
   }
 
   &:disabled {
-    background-color: #f1f1f1;
-    color: #bdbdbd;
-    border-color: #e0e0e0;
-    box-shadow: none;
+    opacity: 0.5;
     cursor: not-allowed;
   }
+}
 
-  svg {
-    margin-right: 8px;
+.user-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 36px;
+  padding: 2px 10px 2px 3px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+
+  &:hover {
+    background-color: var(--bg-surface-2);
   }
 
-  // Mobile responsive styles
-  @media (max-width: 768px) {
-    padding: 6px 8px;
-    font-size: 12px;
-    gap: 4px;
-
-    svg {
-      width: 16px;
-      height: 16px;
-      margin-right: 4px;
-    }
+  .user-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
   }
 
-  @media (max-width: 480px) {
-    padding: 4px 6px;
-    font-size: 11px;
-    gap: 2px;
+  .user-name {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    max-width: 110px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 
-    svg {
-      width: 14px;
-      height: 14px;
-      margin-right: 2px;
+    @media (max-width: 768px) {
+      display: none;
     }
   }
 }
 
-// User profile
-.user-profile {
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 236px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 0.35rem;
+  z-index: 1100;
+  color: var(--text-primary);
+}
+
+.dropdown-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: background-color 0.2s;
+  gap: 0.7rem;
+  padding: 0.65rem 0.65rem 0.75rem;
 
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-  }
-
-  .user-avatar {
-    width: 32px;
-    height: 32px;
+  .dropdown-avatar {
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     object-fit: cover;
+    flex-shrink: 0;
   }
 
-  .user-name {
-    font-size: 14px;
-    font-weight: 500;
-    max-width: 120px;
+  .dropdown-user-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .dropdown-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dropdown-email {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 }
 
-// User dropdown
-.user-dropdown {
+.dropdown-divider {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 0.25rem 0;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--bg-surface-2);
+  }
+
+  &.danger:hover:not(:disabled) {
+    color: var(--accent-danger);
+    background-color: var(--accent-danger-tint);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.error-message {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 8px);
   right: 0;
-  background-color: #fff;
-  border-radius: 4px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-  margin-top: 8px;
-  z-index: 1000;
-  width: 240px;
-  overflow: hidden;
-  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--accent-danger);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  z-index: 1100;
 
-  .dropdown-header {
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-
-    .dropdown-avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-
-    .dropdown-user-info {
-      display: flex;
-      flex-direction: column;
-
-      .dropdown-name {
-        font-size: 14px;
-        font-weight: 500;
-      }
-
-      .dropdown-email {
-        font-size: 12px;
-        color: #666;
-        margin-top: 2px;
-      }
-    }
-  }
-
-  .dropdown-divider {
-    height: 1px;
-    background-color: #eee;
-  }
-
-  .dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 16px;
-    width: 100%;
-    text-align: left;
+  .close-btn {
     background: none;
     border: none;
+    color: var(--text-secondary);
     cursor: pointer;
-    transition: background-color 0.2s;
-
-    &:hover {
-      background-color: #f5f5f5;
-    }
-
-    &:disabled {
-      color: #ccc;
-      cursor: not-allowed;
-    }
-
-    svg {
-      color: #666;
-    }
-  }
-}
-
-// Dark theme adjustments
-:host-context(.dark-theme) {
-  .sign-in-btn {
-    background-color: #333;
-    color: #e0e0e0;
-    border-color: #555;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-
-    &:hover {
-      background-color: #444;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
-    }
-
-    &:disabled {
-      background-color: #3a3a3a;
-      color: #777;
-      border-color: #444;
-    }
-  }
-
-  .user-dropdown {
-    background-color: #333;
-    color: #fff;
-
-    .dropdown-user-info {
-      .dropdown-email {
-        color: #ccc;
-      }
-    }
-
-    .dropdown-divider {
-      background-color: #444;
-    }
-
-    .dropdown-item {
-      &:hover {
-        background-color: #444;
-      }
-
-      svg {
-        color: #ccc;
-      }
-    }
-  }
-}
-
-// Mobile responsiveness
-@media (max-width: 768px) {
-  .user-profile {
-    .user-name {
-      display: none; // Hide user name on mobile to save space
-    }
-  }
-
-  .user-dropdown {
-    width: 200px; // Reduce dropdown width on mobile
+    padding: 2px;
+    display: inline-flex;
   }
 }

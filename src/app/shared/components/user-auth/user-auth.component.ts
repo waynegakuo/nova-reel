@@ -1,37 +1,38 @@
-import {Component, inject, signal, OnDestroy, computed} from '@angular/core';
-
+import { Component, ElementRef, HostListener, Input, OnDestroy, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '../../../services/auth/auth.service';
 import { Subject, takeUntil } from 'rxjs';
+import { AuthService } from '../../../services/auth/auth.service';
+import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-user-auth',
   standalone: true,
-  imports: [],
+  imports: [IconComponent],
   templateUrl: './user-auth.component.html',
   styleUrl: './user-auth.component.scss'
 })
 export class UserAuthComponent implements OnDestroy {
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  @Input() overHero = false;
 
-  // Subject for managing subscriptions
-  private destroy$ = new Subject<void>();
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly elementRef = inject(ElementRef);
+  private readonly destroy$ = new Subject<void>();
 
-  // Signals
   isLoading = signal<boolean>(false);
   showDropdown = signal<boolean>(false);
   error = signal<string | null>(null);
 
-  // Expose auth service signals to the template
   isAuthenticated = computed(() => this.authService.isAuthenticated());
   isAuthLoading = computed(() => this.authService.isLoading());
 
-  constructor() {}
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.showDropdown() && !this.elementRef.nativeElement.contains(event.target)) {
+      this.showDropdown.set(false);
+    }
+  }
 
-  /**
-   * Signs in with Google
-   */
   signInWithGoogle(): void {
     this.isLoading.set(true);
     this.error.set(null);
@@ -50,9 +51,6 @@ export class UserAuthComponent implements OnDestroy {
       });
   }
 
-  /**
-   * Signs out the current user
-   */
   signOut(): void {
     this.isLoading.set(true);
     this.error.set(null);
@@ -72,64 +70,36 @@ export class UserAuthComponent implements OnDestroy {
       });
   }
 
-  /**
-   * Toggles the user dropdown menu
-   */
   toggleDropdown(): void {
     this.showDropdown.update(value => !value);
   }
 
-  /**
-   * Closes the user dropdown menu
-   */
   closeDropdown(): void {
     this.showDropdown.set(false);
   }
 
-  /**
-   * Gets the user's display name
-   * @returns The user's display name or 'User' if not available
-   */
   getUserDisplayName(): string {
     return this.authService.getUserDisplayName() || 'User';
   }
 
-  /**
-   * Gets the user's profile photo URL
-   * @returns The user's profile photo URL or a default avatar
-   */
   getUserPhotoUrl(): string {
-    return this.authService.getUserPhotoUrl() || 'assets/images/default-avatar.png';
+    return this.authService.getUserPhotoUrl() || '/assets/images/no-profile.png';
   }
 
-  /**
-   * Gets the user's email
-   * @returns The user's email or null if not available
-   */
   getUserEmail(): string | null {
     return this.authService.getUserEmail();
   }
 
-  /**
-   * Navigate to trivia history page
-   */
   navigateToTriviaHistory(): void {
     this.closeDropdown();
     this.router.navigate(['/trivia-history']);
   }
 
-  /**
-   * Navigate to watchlist page
-   */
   navigateToWatchlist(): void {
     this.closeDropdown();
     this.router.navigate(['/watchlist']);
   }
 
-  /**
-   * Lifecycle hook that is called when the component is destroyed
-   * Completes the destroy$ Subject to unsubscribe from all subscriptions
-   */
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
