@@ -53,6 +53,7 @@ export class MediaService {
   private isRefreshingForYou$ = new BehaviorSubject<boolean>(false);
   private pendingNewRecommendations: AiRecommendation[] = [];
   private pendingNewReasoning: string = '';
+  private lastForYouFreshFetchAt: number = 0;
 
   /**
    * Fetches data from TMDB API through Firebase Cloud Function
@@ -862,20 +863,16 @@ export class MediaService {
             this.getForYouRecommendationsFromFirestore(userId)
               .then((cachedRecommendations) => {
                 if (cachedRecommendations && !forceRefresh) {
-                  // Return cached data from Firestore
+                  // Return cached data from Firestore immediately; ForYouComponent schedules the 1s background refresh
                   console.log('Using cached For You recommendations from Firestore');
                   observer.next(cachedRecommendations);
                   observer.complete();
-
-                  // Start background fetching for new recommendations
-                  setTimeout(() => {
-                    this.fetchBackgroundRecommendations(userId, cachedRecommendations.recommendations, count);
-                  }, 100); // Small delay to ensure cached data is displayed first
                 } else {
                   // No cached data or forced refresh - fetch from AI
                   console.log('Fetching fresh For You recommendations from AI');
                   this.getAiRecommendationsData(count)
                     .then((response) => {
+                      this.lastForYouFreshFetchAt = Date.now();
                       // Save the new recommendations to Firestore for future use
                       this.saveForYouRecommendationsToFirestore(userId, response);
                       observer.next(response);
@@ -935,6 +932,14 @@ export class MediaService {
    */
   get isRefreshingForYou(): Observable<boolean> {
     return this.isRefreshingForYou$.asObservable();
+  }
+
+  /**
+   * Returns true if a fresh For You AI generation just completed moments ago
+   * (prevents immediately re-fetching right after a cold-load generation).
+   */
+  wasForYouJustFetched(): boolean {
+    return Date.now() - this.lastForYouFreshFetchAt < 10000;
   }
 
   /**
@@ -1036,8 +1041,13 @@ export class MediaService {
           // Update Firestore cache with latest recommendations
           this.saveForYouRecommendationsToFirestore(userId, response);
           this.aiRecommendationsCache = null;
+
+          if (notifyIfUnchanged) {
+            const count = uniqueRecommendations.length;
+            this.toastService.info(`${count} new ${count === 1 ? 'pick' : 'picks'} available in For You.`);
+          }
         } else if (notifyIfUnchanged) {
-          this.toastService.info('Your For You picks are already up to date.');
+          this.toastService.info('Your For You picks are up to date.');
         }
       })
       .catch(error => {
