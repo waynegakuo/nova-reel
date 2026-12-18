@@ -1,49 +1,41 @@
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal, inject } from '@angular/core';
-
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil, tap } from 'rxjs';
 import { Analytics, logEvent } from '@angular/fire/analytics';
+import { IconComponent } from '../../icon/icon.component';
 
 @Component({
   selector: 'app-search-bar',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent],
   templateUrl: './search-bar.component.html',
   styleUrl: './search-bar.component.scss'
 })
 export class SearchBarComponent implements OnInit, OnDestroy {
-  // Inputs
-  @Input() placeholder: string = 'Search...';
+  @Input() placeholder: string = 'Search movies or TV shows...';
   @Input() debounceTime: number = 500;
 
-  // Outputs
   @Output() search = new EventEmitter<string>();
   @Output() clear = new EventEmitter<void>();
 
-  // Signals
   searchQuery = signal<string>('');
   isSearching = signal<boolean>(false);
 
-  // Subject for managing subscriptions
   private destroy$ = new Subject<void>();
   private searchQueryChanged$ = new Subject<string>();
   private analytics = inject(Analytics);
 
   ngOnInit(): void {
-    // Set up search with debounce and distinctUntilChanged
     this.searchQueryChanged$
       .pipe(
         takeUntil(this.destroy$),
-        debounceTime(this.debounceTime), // Configurable debounce time
-        distinctUntilChanged(), // Only emit when the value changes
+        debounceTime(this.debounceTime),
+        distinctUntilChanged(),
         tap(query => {
-          // Only show loading indicator for non-empty queries
-          // and only after debounce and distinctUntilChanged
           this.isSearching.set(!!query.trim());
         })
       )
       .subscribe(query => {
-        // Turn off loading indicator when search is emitted
         this.isSearching.set(false);
         this.search.emit(query);
         if (query.trim()) {
@@ -53,24 +45,15 @@ export class SearchBarComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // Complete the subject to unsubscribe from all subscriptions
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  /**
-   * Handles search query changes
-   * @param query - The search query
-   */
   onSearchQueryChange(query: string): void {
     this.searchQuery.set(query);
-    // Don't set isSearching here - it will be set after debounce and distinctUntilChanged
     this.searchQueryChanged$.next(query);
   }
 
-  /**
-   * Clears the search query
-   */
   clearSearch(): void {
     this.searchQuery.set('');
     this.isSearching.set(false);

@@ -1,27 +1,24 @@
-@use '../../../../styles/variables' as variables;
-
 .media-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 1.5rem 1.15rem;
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 1.15rem 0.85rem;
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.75rem;
+  }
 
   .empty-message {
-    color: variables.$text-secondary-light;
-    font-size: 1.2rem;
+    grid-column: 1 / -1;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
     text-align: center;
-    width: 100%;
-    padding: 2rem;
-  }
-}
-
-// Animation for cards
-app-media-card {
-  animation: fadeIn 0.5s ease forwards;
-
-  @for $i from 1 through 10 {
-    &:nth-child(#{$i}) {
-      animation-delay: #{$i * 0.1}s;
-    }
+    padding: 3rem 1rem;
+    margin: 0;
   }
 }

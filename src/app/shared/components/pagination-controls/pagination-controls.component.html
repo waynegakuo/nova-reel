@@ -1,21 +1,25 @@
-<div class="pagination-controls">
+<div class="pagination-controls" role="navigation" aria-label="Pagination">
   <button
+    type="button"
     class="btn-pagination"
     [disabled]="currentPage <= 1"
     (click)="onPreviousPage()">
-    Previous
+    Prev
   </button>
 
   @for (page of pages; track page) {
     <button
+      type="button"
       class="btn-pagination page-number"
       [class.active]="currentPage === page"
+      [attr.aria-current]="currentPage === page ? 'page' : null"
       (click)="onPageClick(page)">
       {{ page }}
     </button>
   }
 
   <button
+    type="button"
     class="btn-pagination"
     [disabled]="currentPage >= maxPages"
     (click)="onNextPage()">

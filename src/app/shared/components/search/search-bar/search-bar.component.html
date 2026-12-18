@@ -1,19 +1,26 @@
 <div class="search-container">
   <div class="search-input-wrapper">
+    <span class="search-icon">
+      <app-icon name="search" [size]="16"></app-icon>
+    </span>
     <input
-      type="text"
+      type="search"
       class="search-input"
       [placeholder]="placeholder"
       [value]="searchQuery()"
       (input)="onSearchQueryChange(($any($event.target).value))"
-    >
-    @if (searchQuery()) {
-      <button class="clear-search" (click)="clearSearch()">×</button>
+      aria-label="Search movies and TV shows"
+    />
+    @if (isSearching()) {
+      <span class="search-spinner" aria-hidden="true"></span>
+    } @else if (searchQuery()) {
+      <button
+        type="button"
+        class="clear-search"
+        (click)="clearSearch()"
+        aria-label="Clear search">
+        <app-icon name="x" [size]="15"></app-icon>
+      </button>
     }
   </div>
-  @if (isSearching()) {
-    <div class="search-indicator">
-      <div class="search-spinner"></div>
-    </div>
-  }
 </div>

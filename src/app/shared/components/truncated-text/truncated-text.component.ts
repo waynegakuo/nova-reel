@@ -56,8 +56,8 @@ import { MarkdownUtils } from '../../../utils/markdown-utils';
       }
 
       strong {
-        color: #007bff; // Using a blue color for bold text in reasoning
-        font-weight: 700;
+        color: var(--text-primary);
+        font-weight: 600;
       }
     }
 
@@ -67,45 +67,23 @@ import { MarkdownUtils } from '../../../utils/markdown-utils';
       -webkit-box-orient: vertical;
       overflow: hidden;
       text-overflow: ellipsis;
-
-      // Fallback for browsers that don't support -webkit-line-clamp
-      @supports not (-webkit-line-clamp: 6) {
-        max-height: calc(1.6em * 6); // 6 lines based on line-height
-        overflow: hidden;
-        position: relative;
-
-        &::after {
-          content: '...';
-          position: absolute;
-          right: 0;
-          bottom: 0;
-          background: inherit;
-          padding-left: 1rem;
-        }
-      }
     }
 
     .read-more-btn {
       background: none;
       border: none;
-      color: #007bff;
+      color: var(--text-primary);
       cursor: pointer;
-      font-family: 'Source Sans 3', sans-serif;
-      font-size: 0.9rem;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
       font-weight: 600;
       text-decoration: underline;
+      text-underline-offset: 3px;
       margin-top: 0.5rem;
       padding: 0;
-      transition: color 0.3s ease;
 
       &:hover {
-        color: #0056b3;
-      }
-
-      &:focus {
-        outline: 2px solid #007bff;
-        outline-offset: 2px;
-        border-radius: 2px;
+        opacity: 0.8;
       }
     }
 
