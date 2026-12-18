@@ -5,13 +5,14 @@ import { MediaCardComponent } from '../../shared/components/media-card/media-car
 import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { TruncatedTextComponent } from '../../shared/components/truncated-text/truncated-text.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 import { AiRecommendation } from '../../models/ai-recommendations.model';
 import { MediaService } from '../../services/media/media.service';
 
 @Component({
   selector: 'app-for-you',
   standalone: true,
-  imports: [MediaCardComponent, MediaGridSkeletonComponent, TruncatedTextComponent, IconComponent],
+  imports: [MediaCardComponent, MediaGridSkeletonComponent, TruncatedTextComponent, IconComponent, ReelCameraComponent],
   templateUrl: './for-you.component.html',
   styleUrl: './for-you.component.scss'
 })

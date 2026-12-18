@@ -79,7 +79,10 @@
     @if (isLoading()) {
       <div class="studio-card result-panel" role="status" aria-busy="true">
         <div class="card-header">
-          <p class="skeleton-status-caption">Analyzing screenshot...</p>
+          <p class="skeleton-status-caption">
+            <app-reel-camera [size]="22" mode="loading"></app-reel-camera>
+            <span>Analyzing screenshot...</span>
+          </p>
           <div class="skeleton skeleton-pill" style="width: 120px; height: 14px;" aria-hidden="true"></div>
         </div>
 

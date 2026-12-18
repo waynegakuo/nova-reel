@@ -5,6 +5,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MediaService } from '../../services/media/media.service';
 import { MarkdownUtils } from '../../utils/markdown-utils';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -15,7 +16,7 @@ interface ChatMessage {
 @Component({
   selector: 'app-ai-review-chat',
   standalone: true,
-  imports: [FormsModule, IconComponent],
+  imports: [FormsModule, IconComponent, ReelCameraComponent],
   templateUrl: './ai-review-chat.component.html',
   styleUrls: ['./ai-review-chat.component.scss']
 })

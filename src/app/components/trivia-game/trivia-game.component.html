@@ -1,7 +1,10 @@
 <div class="trivia-page">
   @if (isLoading()) {
     <div class="setup-card" role="status" aria-busy="true">
-      <p class="skeleton-status-caption">Generating trivia questions...</p>
+      <p class="skeleton-status-caption">
+        <app-reel-camera [size]="22" mode="loading"></app-reel-camera>
+        <span>Generating trivia questions...</span>
+      </p>
       <div class="setup-media" aria-hidden="true">
         <div class="skeleton setup-poster"></div>
         <div class="setup-details" style="display: flex; flex-direction: column; gap: 0.7rem;">

@@ -189,9 +189,16 @@
     padding: 0.85rem 0.95rem;
 
     .qa-loading-caption {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
       font-size: 0.74rem;
       color: var(--text-tertiary);
       margin-bottom: 0.1rem;
+
+      app-reel-camera {
+        color: var(--text-primary);
+      }
     }
   }
 }

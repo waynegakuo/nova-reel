@@ -5,11 +5,12 @@ import { HttpClient } from '@angular/common/http';
 import { MediaService } from '../../../services/media/media.service';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { IconComponent } from '../icon/icon.component';
+import { ReelCameraComponent } from '../reel-camera/reel-camera.component';
 
 @Component({
   selector: 'app-guess-movie',
   standalone: true,
-  imports: [FormsModule, IconComponent],
+  imports: [FormsModule, IconComponent, ReelCameraComponent],
   templateUrl: './guess-movie.component.html',
   styleUrls: ['./guess-movie.component.scss']
 })

@@ -4,6 +4,7 @@ import { MediaCardComponent } from '../../shared/components/media-card/media-car
 import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { TruncatedTextComponent } from '../../shared/components/truncated-text/truncated-text.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 import { AiRecommendation } from '../../models/ai-recommendations.model';
 import { RecommendationHistoryEntry } from '../../models/recommendation-history.model';
 import { RecommendationHistoryService } from '../../services/recommendation-history/recommendation-history.service';
@@ -13,7 +14,7 @@ import { MovieDetails, TvShowDetails } from '../../models/media-details.model';
 @Component({
   selector: 'app-smart-recommendations',
   standalone: true,
-  imports: [MediaCardComponent, MediaGridSkeletonComponent, TruncatedTextComponent, IconComponent],
+  imports: [MediaCardComponent, MediaGridSkeletonComponent, TruncatedTextComponent, IconComponent, ReelCameraComponent],
   templateUrl: './smart-recommendations.component.html',
   styleUrl: './smart-recommendations.component.scss'
 })

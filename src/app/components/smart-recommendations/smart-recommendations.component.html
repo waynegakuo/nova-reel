@@ -50,7 +50,10 @@
   </div>
 
   @if (isLoading) {
-    <p class="skeleton-status-caption" role="status">Finding tailored picks for your request...</p>
+    <p class="skeleton-status-caption" role="status">
+      <app-reel-camera [size]="22" mode="loading"></app-reel-camera>
+      <span>Finding tailored picks for your request...</span>
+    </p>
     <div class="reasoning-skeleton" aria-hidden="true">
       <div class="skeleton skeleton-line" style="width: 210px;"></div>
       <div class="skeleton skeleton-line" style="width: 94%;"></div>

@@ -5,6 +5,7 @@ import { Subject, takeUntil, interval, Subscription } from 'rxjs';
 import { TriviaService } from '../../services/trivia/trivia.service';
 import { AuthService } from '../../services/auth/auth.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 import {
   TriviaGameRequest,
   TriviaGameSession,
@@ -16,7 +17,7 @@ import {
 @Component({
   selector: 'app-trivia-game',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [CommonModule, IconComponent, ReelCameraComponent],
   templateUrl: './trivia-game.component.html',
   styleUrl: './trivia-game.component.scss'
 })

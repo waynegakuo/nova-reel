@@ -21,6 +21,7 @@ import { ForYouComponent } from '../../components/for-you/for-you.component';
 import { SmartRecommendationsComponent } from '../../components/smart-recommendations/smart-recommendations.component';
 import { GuessTheMovieComponent } from '../../components/guess-the-movie/guess-the-movie.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { SeoService } from '../../services/seo/seo.service';
@@ -41,6 +42,7 @@ type HeroMediaItem = Movie | TvShow | ((MovieDetails | TvShowDetails) & Favorite
     SmartRecommendationsComponent,
     GuessTheMovieComponent,
     IconComponent,
+    ReelCameraComponent,
     MediaGridSkeletonComponent
   ],
   templateUrl: './landing-page.component.html',

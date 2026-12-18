@@ -20,7 +20,10 @@
   </div>
 
   @if (isLoading) {
-    <p class="skeleton-status-caption" role="status">Curating personalized picks from your favorites...</p>
+    <p class="skeleton-status-caption" role="status">
+      <app-reel-camera [size]="22" mode="loading"></app-reel-camera>
+      <span>Curating personalized picks from your favorites...</span>
+    </p>
     <div class="reasoning-skeleton" aria-hidden="true">
       <div class="skeleton skeleton-line" style="width: 190px;"></div>
       <div class="skeleton skeleton-line" style="width: 92%;"></div>
