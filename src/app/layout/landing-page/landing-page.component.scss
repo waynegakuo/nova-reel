@@ -1,121 +1,252 @@
-@use '../../../styles/variables' as variables;
-@use 'sass:color';
+.landing-page {
+  min-height: 100vh;
+  padding-bottom: 4rem;
 
-// Landing page specific styles
-.landing-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1rem 2rem;
-}
-
-.header {
-  text-align: center;
-  margin-bottom: 2rem;
-
-  h1 {
-    color: variables.$secondary-color;
-    font-family: 'Bangers', cursive;
-    margin-bottom: 0.5rem;
-    font-size: 2.5rem;
-  }
-
-  .subtitle {
-    color: variables.$text-secondary-light;
-    font-size: 1.2rem;
-    margin-bottom: 1rem;
+  &:not(.has-hero) {
+    padding-top: calc(var(--navbar-height) + 1.75rem);
   }
 }
 
-.tabs {
+.hero-spotlight {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  width: 100%;
+  min-height: 580px;
+  background-color: #0f0f10;
   display: flex;
-  justify-content: center;
-  margin-bottom: 2rem;
+  align-items: flex-end;
+  overflow: hidden;
 
-  .ai-icon {
-    font-size: 1rem;
-    margin-right: 0.3rem;
-    vertical-align: middle;
-    color: inherit;
+  @media (max-width: 768px) {
+    min-height: 480px;
   }
 }
 
-.content {
-  min-height: 500px;
+.hero-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transform: scale(1.035);
+  transition:
+    opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+  pointer-events: none;
+
+  &.active {
+    z-index: 1;
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.hero-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+  display: block;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  // Smooth photographic vignette — keeps transparent nav & hero copy readable with no hard bar
+  background:
+    linear-gradient(90deg, rgba(15, 15, 16, 0.9) 0%, rgba(15, 15, 16, 0.56) 46%, rgba(15, 15, 16, 0.08) 100%),
+    linear-gradient(180deg, rgba(15, 15, 16, 0.58) 0%, rgba(15, 15, 16, 0) 28%, rgba(15, 15, 16, 0.62) 78%, var(--bg-canvas) 100%);
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-top: calc(var(--navbar-height) + 3.5rem);
+  padding-bottom: 4.5rem;
+  pointer-events: none;
+
+  @media (max-width: 768px) {
+    padding-top: calc(var(--navbar-height) + 2rem);
+    padding-bottom: 3rem;
+  }
+}
+
+.hero-copy {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  pointer-events: auto;
+
+  &.hero-copy-animate {
+    animation: heroCopyIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes heroCopyIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-backdrop-layer {
+    transition: opacity 200ms ease;
+    transform: none;
+
+    &.active {
+      transform: none;
+    }
+  }
+
+  .hero-copy {
+    animation: none;
+  }
+}
+
+.hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.86);
+
+  app-reel-camera {
+    color: #f5f5f7;
+  }
+
+  .hero-sep {
+    opacity: 0.5;
+  }
+
+  .hero-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #f5f5f7;
+
+    app-icon {
+      color: var(--accent-amber);
+    }
+  }
+}
+
+.hero-title {
+  margin: 0;
+  font-size: clamp(2rem, 4.4vw, 3.4rem);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.hero-overview {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(245, 245, 247, 0.82);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.hero-btn-primary {
+  background-color: #ffffff;
+  color: #0f0f10;
+
+  &:hover {
+    background-color: #e5e5ea;
+  }
+}
+
+.hero-btn-secondary {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.26);
+  }
+}
+
+.hero-btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.26);
+  }
+}
+
+.main-body {
+  position: relative;
+  z-index: 5;
+
+  &.with-hero-overlap {
+    margin-top: -1.5rem;
+  }
+}
+
+.discover-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  scroll-margin-top: calc(var(--navbar-height) + 1rem);
+
+  app-search-bar {
+    flex: 1;
+    max-width: 340px;
+    min-width: 220px;
+
+    @media (max-width: 640px) {
+      max-width: 100%;
+      width: 100%;
+    }
+  }
 }
 
 .dynamic-content {
-  margin-top: 1rem;
-  min-height: 300px;
-  transition: all 0.3s ease;
+  min-height: 320px;
 }
 
-// Use global .loading-container class instead
-
-// App search results will be displayed here
-
-// Use global .pagination-controls class
-
-// Animation for cards - using global animation
-app-media-card {
-  animation: fadeIn 0.5s ease forwards;
-
-  @for $i from 1 through 10 {
-    &:nth-child(#{$i}) {
-      animation-delay: #{$i * 0.1}s;
-    }
-  }
+.hero-sk {
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
-// Mobile responsive styles - using global mixins
-@include variables.responsive-tablet {
-  .landing-container {
-    padding: 0.5rem 1rem;
-  }
-
-  .header {
-    h1 {
-      font-size: 1.8rem;
-    }
-
-    .subtitle {
-      font-size: 1rem;
-    }
-  }
-
-  .tabs {
-    flex-wrap: wrap;
-
-    button {
-      padding: 0.5rem 1rem;
-      margin-bottom: 0.5rem;
-      font-size: 0.9rem;
-    }
-  }
-
-  .media-grid {
-    gap: 1rem;
-  }
-
-  .pagination-controls {
-    margin: 1.5rem 0;
-
-    .pagination-btn {
-      padding: 0.4rem 0.8rem;
-      margin: 0.2rem;
-      font-size: 0.8rem;
-      min-width: 35px;
-    }
-  }
+.search-skeleton-shell {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-lg);
 }
-
-@include variables.responsive-mobile {
-  .pagination-btn {
-    &:first-child, &:last-child {
-      font-size: 0.7rem;
-      padding: 0.4rem 0.6rem;
-    }
-  }
-}
-
-
-// Animation keyframes moved to search components

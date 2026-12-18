@@ -1,13 +1,26 @@
-<div class="tabs">
-  @for (tab of tabs; track $index) {
-    <button
-      class="btn-tab"
-      [class.active]="activeTab === tab.value"
-      (click)="onTabClick(tab)">
-      @if (tab.icon) {
-        <span class="material-icons ai-icon">{{ tab.icon }}</span>
-      }
-      {{ tab.label }}
-    </button>
-  }
+<div class="tabs-scroll">
+  <div class="tabs-segmented" #tabTrack role="tablist" [class.slider-ready]="sliderReady()">
+    @if (sliderReady()) {
+      <span
+        class="tab-slider"
+        [class.animated]="sliderAnimated()"
+        [style.width.px]="sliderWidth()"
+        [style.transform]="'translateX(' + sliderLeft() + 'px)'"
+        aria-hidden="true">
+      </span>
+    }
+
+    @for (tab of tabs; track tab.value) {
+      <button
+        #tabBtn
+        type="button"
+        role="tab"
+        class="segmented-tab"
+        [attr.aria-selected]="activeTab === tab.value"
+        [class.active]="activeTab === tab.value"
+        (click)="onTabClick(tab)">
+        {{ tab.label }}
+      </button>
+    }
+  </div>
 </div>

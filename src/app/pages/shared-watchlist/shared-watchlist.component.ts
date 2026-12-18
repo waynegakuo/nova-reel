@@ -1,7 +1,10 @@
 import { Component, inject, OnInit } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
+import { ToastService } from '../../services/toast/toast.service';
 import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { Movie, TvShow } from '../../models/media.model';
 
 interface SharedWatchlistItem {
@@ -31,12 +34,14 @@ interface SharedWatchlistItem {
 
 @Component({
   selector: 'app-shared-watchlist',
-  imports: [MediaCardComponent],
+  standalone: true,
+  imports: [MediaCardComponent, MediaGridSkeletonComponent, IconComponent],
   templateUrl: './shared-watchlist.component.html',
   styleUrl: './shared-watchlist.component.scss'
 })
 export class SharedWatchlistComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private toastService = inject(ToastService);
 
   sharedWatchlist: SharedWatchlistItem[] = [];
   isLoading = true;
@@ -91,16 +96,24 @@ export class SharedWatchlistComponent implements OnInit {
     const mediaType = item.mediaType || (('title' in item) ? 'movie' : 'tvshow');
     const shareUrl = `${window.location.origin}/details/${mediaType}/${item.id}`;
 
+    const copyLink = () => {
+      navigator.clipboard?.writeText(shareUrl)
+        .then(() => this.toastService.success('Link copied to clipboard'))
+        .catch(() => this.toastService.error('Could not copy link to clipboard.'));
+    };
+
     if (navigator.share) {
       navigator.share({
-        title: `Check out ${title}`,
-        text: `I found this great ${event.type}: ${title}`,
+        title: `${title} — Nova Reel`,
+        text: `Check out ${title} on Nova Reel`,
         url: shareUrl
+      }).catch((error) => {
+        if (error?.name !== 'AbortError') {
+          copyLink();
+        }
       });
     } else {
-      // Fallback for browsers that don't support Web Share API
-      navigator.clipboard.writeText(`Check out ${title}: ${shareUrl}`);
-      alert('Link copied to clipboard!');
+      copyLink();
     }
   }
 }

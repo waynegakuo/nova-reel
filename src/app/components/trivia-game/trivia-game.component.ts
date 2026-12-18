@@ -1,9 +1,11 @@
-import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
+import { Component, HostListener, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil, interval, Subscription } from 'rxjs';
 import { TriviaService } from '../../services/trivia/trivia.service';
 import { AuthService } from '../../services/auth/auth.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 import {
   TriviaGameRequest,
   TriviaGameSession,
@@ -15,7 +17,7 @@ import {
 @Component({
   selector: 'app-trivia-game',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, IconComponent, ReelCameraComponent],
   templateUrl: './trivia-game.component.html',
   styleUrl: './trivia-game.component.scss'
 })
@@ -33,6 +35,7 @@ export class TriviaGameComponent implements OnInit, OnDestroy {
   isLoading = signal<boolean>(false);
   error = signal<string | null>(null);
   gameResult = signal<TriviaGameResult | null>(null);
+  showAbandonConfirm = signal<boolean>(false);
 
   // Timer state
   questionStartTime = signal<number>(0);
@@ -255,14 +258,29 @@ export class TriviaGameComponent implements OnInit, OnDestroy {
       });
   }
 
-  abandonGame() {
-    if (confirm('Are you sure you want to abandon this trivia game?')) {
-      this.triviaService.abandonSession()
-        .pipe(takeUntil(this.destroy$))
-        .subscribe(() => {
-          this.router.navigate(['/']);
-        });
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.showAbandonConfirm()) {
+      this.cancelAbandon();
     }
+  }
+
+  abandonGame() {
+    this.showAbandonConfirm.set(true);
+  }
+
+  cancelAbandon() {
+    this.showAbandonConfirm.set(false);
+  }
+
+  confirmAbandon() {
+    this.showAbandonConfirm.set(false);
+    this.stopTimer();
+    this.triviaService.abandonSession()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.router.navigate(['/']);
+      });
   }
 
   playAgain() {

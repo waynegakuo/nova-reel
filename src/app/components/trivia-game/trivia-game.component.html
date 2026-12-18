@@ -1,50 +1,67 @@
-<div class="trivia-game-container">
-  <!-- Loading State -->
+<div class="trivia-page">
   @if (isLoading()) {
-    <div class="loading-container">
-      <div class="loading-spinner"></div>
-      <p class="loading-text">Generating your personalized trivia...</p>
+    <div class="setup-card" role="status" aria-busy="true">
+      <p class="skeleton-status-caption">
+        <app-reel-camera [size]="26" mode="loading"></app-reel-camera>
+        <span>Generating trivia questions...</span>
+      </p>
+      <div class="setup-media" aria-hidden="true">
+        <div class="skeleton setup-poster"></div>
+        <div class="setup-details" style="display: flex; flex-direction: column; gap: 0.7rem;">
+          <div class="skeleton skeleton-pill" style="width: 110px; height: 24px;"></div>
+          <div class="skeleton skeleton-title" style="width: 72%; height: 32px;"></div>
+          <div class="skeleton skeleton-line" style="width: 42%;"></div>
+        </div>
+      </div>
+      <div class="setup-stats" aria-hidden="true">
+        <div class="skeleton" style="height: 82px;"></div>
+        <div class="skeleton" style="height: 82px;"></div>
+        <div class="skeleton" style="height: 82px;"></div>
+      </div>
+      <div class="setup-actions" aria-hidden="true">
+        <div class="skeleton skeleton-pill" style="width: 150px; height: 46px;"></div>
+        <div class="skeleton skeleton-pill" style="width: 108px; height: 46px;"></div>
+      </div>
     </div>
   }
 
-  <!-- Error State -->
   @if (error()) {
     <div class="error-container">
-      <div class="error-icon">⚠️</div>
-      <h3>Oops! Something went wrong</h3>
+      <app-icon name="alert-circle" [size]="32"></app-icon>
+      <h3>Something went wrong</h3>
       <p class="error-message">{{ error() }}</p>
-      <button class="btn btn-primary" (click)="goHome()">Back to Home</button>
+      <button type="button" class="btn btn-primary" (click)="goHome()">Back to Home</button>
     </div>
   }
 
-  <!-- Game Setup State -->
+  <!-- Setup State -->
   @if (gameState() === 'setup' && currentSession() && !isLoading() && !error()) {
-    <div class="setup-container">
-      <div class="media-info">
+    <div class="setup-card">
+      <div class="setup-media">
         @if (currentSession()!.mediaInfo.posterPath) {
           <img
             [src]="'https://image.tmdb.org/t/p/w300' + currentSession()!.mediaInfo.posterPath"
             [alt]="currentSession()!.mediaInfo.title"
-            class="media-poster"
+            class="setup-poster"
           />
         }
-        <div class="media-details">
-          <h2>{{ currentSession()!.mediaInfo.title }}</h2>
-          <p class="media-type">{{ currentSession()!.mediaType | titlecase }} Trivia Challenge</p>
+        <div class="setup-details">
+          <span class="nr-pill">{{ currentSession()!.mediaType | titlecase }} Trivia</span>
+          <h1>{{ currentSession()!.mediaInfo.title }}</h1>
           @if (currentSession()!.genre) {
-            <p class="genre">Genre: {{ currentSession()!.genre | titlecase }}</p>
+            <p class="setup-genre">{{ currentSession()!.genre | titlecase }}</p>
           }
         </div>
       </div>
 
-      <div class="game-info">
+      <div class="setup-stats">
         <div class="info-card">
           <span class="info-label">Questions</span>
           <span class="info-value">{{ currentSession()!.questions.length }}</span>
         </div>
         <div class="info-card">
-          <span class="info-label">Time per question</span>
-          <span class="info-value">30 seconds</span>
+          <span class="info-label">Per Question</span>
+          <span class="info-value">30s</span>
         </div>
         <div class="info-card">
           <span class="info-label">Difficulty</span>
@@ -52,11 +69,12 @@
         </div>
       </div>
 
-      <div class="start-actions">
-        <button class="btn btn-primary btn-large" (click)="startGame()">
-          Start Trivia Challenge
+      <div class="setup-actions">
+        <button type="button" class="btn btn-primary btn-large" (click)="startGame()">
+          <app-icon name="play" [size]="16" [filled]="true"></app-icon>
+          <span>Start Trivia</span>
         </button>
-        <button class="btn btn-secondary" (click)="goHome()">
+        <button type="button" class="btn btn-secondary btn-large" (click)="goHome()">
           Cancel
         </button>
       </div>
@@ -65,105 +83,99 @@
 
   <!-- Playing State -->
   @if (gameState() === 'playing' && currentQuestion() && currentSession()) {
-    <div class="playing-container">
-      <!-- Progress and Timer Header -->
-      <div class="game-header">
-        <div class="progress-container">
-          <div class="progress-bar">
-            <div
-              class="progress-fill"
-              [style.width.%]="progress()"
-            ></div>
-          </div>
-          <span class="progress-text">
-            {{ currentQuestionIndex() + 1 }} of {{ currentSession()!.questions.length }}
-          </span>
-        </div>
-
-        <div class="timer-container">
-          <div class="timer" [class]="getTimerColor()">
-            <span class="timer-icon">⏱️</span>
-            <span class="timer-text">{{ timeRemaining() }}</span>
-          </div>
-        </div>
-
-        <button class="btn btn-danger btn-small" (click)="abandonGame()">
-          Quit
-        </button>
-      </div>
-
-      <!-- Question Section -->
-      <div class="question-container">
-        <div class="question-header">
-          <span class="question-category">{{ currentQuestion()!.category | titlecase }}</span>
-          <span class="question-difficulty difficulty-{{ currentQuestion()!.difficulty }}">
-            {{ currentQuestion()!.difficulty | titlecase }}
-          </span>
-        </div>
-
-        <h3 class="question-text">{{ currentQuestion()!.question }}</h3>
-
-        <!-- Answer Options -->
-        <div class="answers-grid">
-          @for (option of currentQuestion()!.options; track $index) {
-            <button
-              class="answer-option"
-              [class]="getAnswerClass($index)"
-              [disabled]="isLoading()"
-              (click)="selectAnswer($index)"
-            >
-              <span class="answer-letter">{{ ['A', 'B', 'C', 'D'][$index] }}</span>
-              <span class="answer-text">{{ option }}</span>
-            </button>
+    <div class="arena-stack">
+      <div class="hud-card">
+        <div class="hud-left">
+          @if (currentSession()!.mediaInfo.posterPath) {
+            <img
+              class="hud-poster"
+              [src]="'https://image.tmdb.org/t/p/w200' + currentSession()!.mediaInfo.posterPath"
+              [alt]="currentSession()!.mediaInfo.title"
+            />
           }
+          <div class="hud-progress-wrap">
+            <div class="hud-title-row">
+              <span class="hud-title">{{ currentSession()!.mediaInfo.title }}</span>
+              <span class="hud-count tabular-nums">Question {{ currentQuestionIndex() + 1 }} of {{ currentSession()!.questions.length }}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" [style.width.%]="progress()"></div>
+            </div>
+          </div>
         </div>
 
-        <!-- Submit Button -->
-        <div class="submit-container">
-          <button
-            class="btn btn-primary btn-large"
-            [disabled]="!canSubmitAnswer()"
-            (click)="submitAnswer()"
-          >
-            @if (isLastQuestion()) {
-              Complete Trivia
-            } @else {
-              Submit Answer
-            }
+        <div class="hud-right">
+          <div class="hud-pill tabular-nums" [class]="getTimerColor()">
+            <app-icon name="clock" [size]="15"></app-icon>
+            <span>{{ timeRemaining() }}s</span>
+          </div>
+          <div class="hud-pill tabular-nums">
+            <app-icon name="trophy" [size]="15"></app-icon>
+            <span>{{ currentSession()!.score }}/{{ currentSession()!.maxScore }}</span>
+          </div>
+          <button type="button" class="btn btn-danger btn-small" (click)="abandonGame()">
+            Quit
           </button>
         </div>
       </div>
 
-      <!-- Score Display -->
-      <div class="score-display">
-        <span class="score-text">Score: {{ currentSession()!.score }}/{{ currentSession()!.maxScore }}</span>
+      <div class="question-card">
+        <div class="question-meta">
+          <span class="nr-pill">{{ currentQuestion()!.category | titlecase }}</span>
+          <span class="nr-pill difficulty-pill" [class]="'diff-' + currentQuestion()!.difficulty">
+            {{ currentQuestion()!.difficulty | titlecase }}
+          </span>
+        </div>
+
+        <h2 class="question-text">{{ currentQuestion()!.question }}</h2>
+
+        <div class="answers-grid">
+          @for (option of currentQuestion()!.options; track $index) {
+            <button
+              type="button"
+              class="answer-card"
+              [class]="getAnswerClass($index)"
+              [disabled]="isLoading()"
+              (click)="selectAnswer($index)">
+              <span class="answer-key">{{ ['A', 'B', 'C', 'D'][$index] }}</span>
+              <span class="answer-label">{{ option }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="question-footer">
+          <button
+            type="button"
+            class="btn btn-primary btn-large"
+            [disabled]="!canSubmitAnswer()"
+            (click)="submitAnswer()">
+            <span>{{ isLastQuestion() ? 'Complete Trivia' : 'Submit Answer' }}</span>
+            <app-icon name="arrow-right" [size]="16"></app-icon>
+          </button>
+        </div>
       </div>
     </div>
   }
 
   <!-- Results State -->
   @if (gameState() === 'results' && gameResult()) {
-    <div class="results-container">
-      <div class="results-header">
-        <h2>Trivia Complete!</h2>
-        <div class="final-score">
-          <span class="score-number">{{ gameResult()!.correctAnswers }}</span>
-          <span class="score-divider">/</span>
+    <div class="results-stack">
+      <div class="results-hero">
+        <span class="nr-pill">Trivia Complete</span>
+        <div class="final-score tabular-nums">
+          <span>{{ gameResult()!.correctAnswers }}</span>
+          <span class="score-slash">/</span>
           <span class="score-total">{{ gameResult()!.totalQuestions }}</span>
         </div>
-        <div class="percentage" [class]="getPerformanceColor()">
+        <div class="final-pct tabular-nums" [class]="getPerformanceColor()">
           {{ gameResult()!.percentage | number:'1.0-0' }}%
         </div>
+        <p class="performance-note">{{ getPerformanceMessage() }}</p>
       </div>
 
-      <div class="performance-message" [class]="getPerformanceColor()">
-        {{ getPerformanceMessage() }}
-      </div>
-
-      <!-- Stats Grid -->
       <div class="stats-grid">
         <div class="stat-card">
-          <span class="stat-label">Correct Answers</span>
+          <span class="stat-label">Correct</span>
           <span class="stat-value">{{ gameResult()!.correctAnswers }}</span>
         </div>
         <div class="stat-card">
@@ -180,52 +192,46 @@
         </div>
       </div>
 
-      <!-- Achievements -->
       @if (gameResult()!.achievements && gameResult()!.achievements!.length > 0) {
-        <div class="achievements-section">
-          <h4>Achievements Unlocked! 🏆</h4>
-          <div class="achievements-grid">
+        <div class="achievements-block">
+          <h3>Achievements</h3>
+          <div class="achievements-list">
             @for (achievement of gameResult()!.achievements; track achievement) {
-              <div class="achievement-badge">
+              <span class="achievement-pill">
+                <app-icon name="trophy" [size]="14"></app-icon>
                 {{ achievement }}
-              </div>
+              </span>
             }
           </div>
         </div>
       }
 
-      <!-- Question Review -->
-      <div class="review-section">
-        <h4>Question Review</h4>
-        <div class="questions-review">
+      <div class="review-block">
+        <h3>Question Review</h3>
+        <div class="review-list">
           @for (question of gameResult()!.session.questions; track question.id; let i = $index) {
-            <div class="review-question"
-                 [class]="gameResult()!.session.answers[i] && gameResult()!.session.answers[i].isCorrect ? 'correct' : 'incorrect'">
-              <div class="review-header">
-                <span class="question-number">Q{{ i + 1 }}</span>
-                <span class="result-icon">
-                  {{ gameResult()!.session.answers[i] && gameResult()!.session.answers[i].isCorrect ? '✓' : '✗' }}
-                </span>
+            <div
+              class="review-item"
+              [class.correct]="gameResult()!.session.answers[i]?.isCorrect"
+              [class.incorrect]="!gameResult()!.session.answers[i]?.isCorrect">
+              <div class="review-item-head">
+                <span class="nr-pill">Q{{ i + 1 }}</span>
+                <app-icon
+                  [name]="gameResult()!.session.answers[i]?.isCorrect ? 'check' : 'x'"
+                  [size]="16">
+                </app-icon>
               </div>
-              <p class="review-question-text">{{ question.question }}</p>
+              <p class="review-q">{{ question.question }}</p>
               <div class="review-answers">
-                <div class="correct-answer">
-                  <strong>Correct:</strong> {{ question.options[question.correctAnswer] }}
-                </div>
+                <div class="ans-correct"><strong>Correct:</strong> {{ question.options[question.correctAnswer] }}</div>
                 @if (gameResult()!.session.answers[i] && !gameResult()!.session.answers[i].isCorrect) {
-                  <div class="your-answer">
+                  <div class="ans-wrong">
                     <strong>Your answer:</strong>
-                    @if (gameResult()!.session.answers[i].selectedAnswer >= 0) {
-                      {{ question.options[gameResult()!.session.answers[i].selectedAnswer] }}
-                    } @else {
-                      No answer (time up)
-                    }
+                    {{ gameResult()!.session.answers[i].selectedAnswer >= 0 ? question.options[gameResult()!.session.answers[i].selectedAnswer] : 'Time up' }}
                   </div>
                 }
                 @if (question.explanation) {
-                  <div class="explanation">
-                    <strong>Explanation:</strong> {{ question.explanation }}
-                  </div>
+                  <p class="ans-explanation">{{ question.explanation }}</p>
                 }
               </div>
             </div>
@@ -233,17 +239,23 @@
         </div>
       </div>
 
-      <!-- Action Buttons -->
       <div class="results-actions">
-        <button class="btn btn-primary" (click)="playAgain()">
-          Play Again
-        </button>
-        <button class="btn btn-secondary" (click)="goToMediaDetails()">
-          Back to Details Page
-        </button>
-        <button class="btn btn-secondary" (click)="goHome()">
-          Back to Home
-        </button>
+        <button type="button" class="btn btn-primary" (click)="playAgain()">Play Again</button>
+        <button type="button" class="btn btn-secondary" (click)="goToMediaDetails()">Back to Title</button>
+        <button type="button" class="btn btn-ghost" (click)="goHome()">Home</button>
+      </div>
+    </div>
+  }
+
+  @if (showAbandonConfirm()) {
+    <div class="confirm-modal-backdrop" (click)="cancelAbandon()" role="dialog" aria-modal="true" aria-labelledby="abandon-trivia-title">
+      <div class="confirm-modal-card" (click)="$event.stopPropagation()">
+        <h3 id="abandon-trivia-title">Exit Trivia Challenge?</h3>
+        <p>Your progress in this session will be lost and won't be saved to your history.</p>
+        <div class="confirm-modal-actions">
+          <button type="button" class="btn btn-secondary btn-small" (click)="cancelAbandon()">Keep Playing</button>
+          <button type="button" class="btn btn-danger btn-small" (click)="confirmAbandon()">Exit Game</button>
+        </div>
       </div>
     </div>
   }

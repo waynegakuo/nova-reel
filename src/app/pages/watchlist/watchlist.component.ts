@@ -1,36 +1,50 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, PLATFORM_ID, effect, inject } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Observable } from 'rxjs';
 import { MediaService } from '../../services/media/media.service';
 import { AuthService } from '../../services/auth/auth.service';
+import { ToastService } from '../../services/toast/toast.service';
 import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 import { MovieDetails, TvShowDetails, Watchlist } from '../../models/media-details.model';
 import { Movie, TvShow } from '../../models/media.model';
 
 @Component({
   selector: 'app-watchlist',
-  imports: [CommonModule, MediaCardComponent],
+  standalone: true,
+  imports: [CommonModule, MediaCardComponent, MediaGridSkeletonComponent, IconComponent, ReelCameraComponent],
   templateUrl: './watchlist.component.html',
   styleUrl: './watchlist.component.scss'
 })
-export class WatchlistComponent implements OnInit {
+export class WatchlistComponent {
   private mediaService = inject(MediaService);
   private authService = inject(AuthService);
+  private toastService = inject(ToastService);
+  private platformId = inject(PLATFORM_ID);
 
   watchlist$: Observable<((MovieDetails | TvShowDetails) & Watchlist)[]> = new Observable();
   isLoading = true;
   isAuthenticated = false;
 
-  ngOnInit() {
-    // Check authentication status
-    this.isAuthenticated = !!this.authService.getUserId();
+  constructor() {
+    effect(() => {
+      const authLoading = this.authService.isLoading();
+      const authed = this.authService.isAuthenticated();
 
-    if (this.isAuthenticated) {
-      // Load watchlist
-      this.loadWatchlist();
-    } else {
-      this.isLoading = false;
-    }
+      if (!isPlatformBrowser(this.platformId) || authLoading) {
+        this.isLoading = true;
+        return;
+      }
+
+      this.isAuthenticated = authed;
+      if (authed) {
+        this.loadWatchlist();
+      } else {
+        this.isLoading = false;
+      }
+    });
   }
 
   loadWatchlist() {
@@ -49,21 +63,28 @@ export class WatchlistComponent implements OnInit {
 
 
   onShare(event: { item: Movie | TvShow, type: string }) {
-    const title = 'type' in event.item && event.item.type === 'tvshow'
-      ? (event.item as TvShow).name
-      : (event.item as Movie).title;
+    const title = 'title' in event.item ? event.item.title : event.item.name;
+    const routeType = event.type === 'tv' || event.type === 'tvshow' ? 'tvshow' : 'movie';
+    const shareUrl = `${window.location.origin}/details/${routeType}/${event.item.id}`;
+
+    const copyLink = () => {
+      navigator.clipboard?.writeText(shareUrl)
+        .then(() => this.toastService.success('Link copied to clipboard'))
+        .catch(() => this.toastService.error('Could not copy link to clipboard.'));
+    };
 
     if (navigator.share) {
       navigator.share({
-        title: `Check out ${title}`,
-        text: `I found this great ${event.type}: ${title}`,
-        url: window.location.href
+        title: `${title} — Nova Reel`,
+        text: `Check out ${title} on Nova Reel`,
+        url: shareUrl
+      }).catch((error) => {
+        if (error?.name !== 'AbortError') {
+          copyLink();
+        }
       });
     } else {
-      // Fallback for browsers that don't support Web Share API
-      const url = window.location.href;
-      navigator.clipboard.writeText(`Check out ${title}: ${url}`);
-      alert('Link copied to clipboard!');
+      copyLink();
     }
   }
 
@@ -89,8 +110,9 @@ export class WatchlistComponent implements OnInit {
         text: `I've shared my watchlist with ${watchlist.length} movie${watchlist.length !== 1 ? 's' : ''} and TV shows. Take a look!`,
         url: shareUrl
       }).catch(error => {
-        console.error('Error sharing:', error);
-        this.fallbackShare(shareUrl);
+        if (error?.name !== 'AbortError') {
+          this.fallbackShare(shareUrl);
+        }
       });
     } else {
       this.fallbackShare(shareUrl);
@@ -98,22 +120,20 @@ export class WatchlistComponent implements OnInit {
   }
 
   private fallbackShare(url: string): void {
-    // Fallback for browsers that don't support Web Share API
-    navigator.clipboard.writeText(url).then(() => {
-      alert('Watchlist link copied to clipboard!');
+    navigator.clipboard?.writeText(url).then(() => {
+      this.toastService.success('Watchlist link copied to clipboard');
     }).catch(() => {
-      // If clipboard API fails, show the URL in a prompt
-      prompt('Copy this link to share your watchlist:', url);
+      this.toastService.error('Could not copy watchlist link.');
     });
   }
 
   onRemoveFromWatchlist(mediaId: number): void {
     this.mediaService.removeFromWatchlist(mediaId).then(() => {
-      // Reload watchlist to reflect changes
+      this.toastService.success('Removed from watchlist');
       this.loadWatchlist();
     }).catch(error => {
       console.error('Error removing from watchlist:', error);
-      // Could add a toast notification here if needed
+      this.toastService.error('Failed to remove from watchlist.');
     });
   }
 }

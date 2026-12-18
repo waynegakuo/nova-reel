@@ -1,196 +1,232 @@
-<div class="details-container media-grids-global dark-theme">
-  <!-- Notification -->
+<div class="details-page media-grids-global">
   @if (notification()) {
     <div class="notification" [class.success]="notification()!.type === 'success'" [class.error]="notification()!.type === 'error'">
       <p>{{ notification()!.message }}</p>
     </div>
   }
-  <!-- Loading indicator -->
+
   @if (isLoading()) {
-    <div class="loading-container">
-      <div class="loading-spinner"></div>
-      <p>Loading content...</p>
-    </div>
-  }
-
-  <!-- Error message -->
-  @if (error()) {
-    <div class="error-container">
-      <p>{{ error() }}</p>
-      <button class="btn btn-primary" (click)="loadMediaDetails()">Try Again</button>
-      <button class="btn btn-secondary" (click)="router.navigate(['/'])">Back to Home</button>
-    </div>
-  }
-
-  <!-- Movie Details -->
-  @if (!isLoading() && !error() && mediaType() === 'movie' && movieDetails()) {
-    <div class="media-details movie-details">
-      <!-- Backdrop -->
-      <div class="backdrop" [style.background-image]="'url(' + getImageUrl(movieDetails()!.backdrop_path, 'backdrop') + ')'">
-        <div class="backdrop-overlay">
-          <div class="container">
-            <div class="media-header media-header-global">
-              <div class="poster">
-                <img [src]="getImageUrl(movieDetails()!.poster_path, 'poster')" [alt]="movieDetails()!.title">
+    <div class="media-details" role="status" aria-busy="true">
+      <span class="sr-only">Loading title details</span>
+      <div class="details-hero" aria-hidden="true">
+        <div class="details-hero-scrim"></div>
+        <div class="container details-hero-inner">
+          <div class="hero-layout">
+            <div class="hero-poster">
+              <div class="skeleton" style="width: 100%; aspect-ratio: 2 / 3; background-color: rgba(255,255,255,0.08);"></div>
+            </div>
+            <div class="hero-info">
+              <div class="skeleton skeleton-title" style="width: 62%; height: 40px; background-color: rgba(255,255,255,0.1);"></div>
+              <div class="skeleton skeleton-line" style="width: 44%; background-color: rgba(255,255,255,0.08);"></div>
+              <div class="meta-row">
+                <div class="skeleton skeleton-pill" style="width: 72px; height: 22px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 64px; height: 22px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 96px; height: 22px; background-color: rgba(255,255,255,0.08);"></div>
               </div>
-              <div class="media-info">
-                <h1>{{ movieDetails()!.title }} <span class="year">({{ movieDetails()!.release_date | date:'yyyy' }})</span></h1>
-                @if (movieDetails()!.tagline) {
-                  <p class="tagline">"{{ movieDetails()!.tagline }}"</p>
-                }
-                <div class="meta-info">
-                  <span class="rating">
-                    <span class="star">★</span> {{ movieDetails()!.vote_average.toFixed(1) }}/10
-                  </span>
-                  <span class="runtime">{{ formatRuntime(movieDetails()!.runtime) }}</span>
-                  <span class="release-date">{{ movieDetails()!.release_date | date:'mediumDate' }}</span>
-                </div>
-                <div class="genres">
-                  @for (genre of movieDetails()!.genres; track genre.id) {
-                    <span class="genre-tag">{{ genre.name }}</span>
-                  }
-                </div>
-                <div class="actions">
-                  @if (movieDetails()!.videos && movieDetails()!.videos.results.length > 0) {
-                    <button class="btn btn-primary" (click)="playTrailer(getTrailerKey(movieDetails()!.videos.results)!)">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                      </svg>
-                      Watch Trailer
-                    </button>
-                  }
-                  <button class="btn btn-secondary" (click)="toggleFavorite('movie')" [title]="!isAuthenticated() ? 'Sign in to add to favorites' : ''">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" [attr.fill]="isFavorited() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                    @if (isAuthenticated()) {
-                      {{ isFavorited() ? 'Remove from Favorites' : 'Add to Favorites' }}
-                    } @else {
-                      Sign in to Favorite
-                    }
-                  </button>
-                  <button class="btn btn-secondary" (click)="toggleWatchlist('movie')" [title]="!isAuthenticated() ? 'Sign in to add to watchlist' : ''">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" [attr.fill]="isInWatchlist() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                      <polyline points="14,2 14,8 20,8"></polyline>
-                      <line x1="16" y1="13" x2="8" y2="13"></line>
-                      <line x1="16" y1="17" x2="8" y2="17"></line>
-                      <polyline points="10,9 9,9 8,9"></polyline>
-                    </svg>
-                    @if (isAuthenticated()) {
-                      {{ isInWatchlist() ? 'Remove from Watchlist' : 'Add to Watchlist' }}
-                    } @else {
-                      Sign in for Watchlist
-                    }
-                  </button>
-                  <button class="btn btn-accent" (click)="startTrivia()" [title]="!isAuthenticated() ? 'Sign in to play trivia' : 'Test your knowledge about this movie'">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="3"></circle>
-                      <path d="M12 1v6M12 17v6M4.22 4.22l4.24 4.24M15.54 15.54l4.24 4.24M1 12h6M17 12h6M4.22 19.78l4.24-4.24M15.54 8.46l4.24-4.24"></path>
-                    </svg>
-                    @if (isAuthenticated()) {
-                      Trivia Challenge
-                    } @else {
-                      Sign in for Trivia
-                    }
-                  </button>
-                  <button class="btn btn-secondary" (click)="shareMedia()">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="18" cy="5" r="3"></circle>
-                      <circle cx="6" cy="12" r="3"></circle>
-                      <circle cx="18" cy="19" r="3"></circle>
-                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                    </svg>
-                    Share
-                  </button>
-                </div>
+              <div class="genres-row">
+                <div class="skeleton skeleton-pill" style="width: 70px; height: 26px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 82px; height: 26px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 76px; height: 26px; background-color: rgba(255,255,255,0.08);"></div>
+              </div>
+              <div class="hero-actions">
+                <div class="skeleton skeleton-pill" style="width: 146px; height: 40px; background-color: rgba(255,255,255,0.12);"></div>
+                <div class="skeleton skeleton-pill" style="width: 112px; height: 40px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 118px; height: 40px; background-color: rgba(255,255,255,0.08);"></div>
+                <div class="skeleton skeleton-pill" style="width: 142px; height: 40px; background-color: rgba(255,255,255,0.08);"></div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="container">
-        <!-- Overview Section -->
-        <section class="overview-section section-heading-global">
-          <h2>Overview</h2>
-          <p>{{ movieDetails()!.overview }}</p>
+      <div class="container details-body" aria-hidden="true">
+        <section class="section-heading-global" style="display: flex; flex-direction: column; gap: 0.65rem;">
+          <div class="skeleton skeleton-title" style="width: 140px; height: 24px;"></div>
+          <div class="skeleton skeleton-line" style="width: 100%; max-width: 760px;"></div>
+          <div class="skeleton skeleton-line" style="width: 88%; max-width: 700px;"></div>
+          <div class="skeleton skeleton-line" style="width: 64%; max-width: 520px;"></div>
         </section>
 
-        <!-- Watch Providers Section -->
+        <div class="skeleton" style="height: 116px; border-radius: var(--radius-lg); margin: 1.5rem 0;"></div>
+
+        <section class="section-heading-global">
+          <div class="skeleton skeleton-title" style="width: 130px; height: 24px; margin-bottom: 1rem;"></div>
+          <app-media-grid-skeleton [count]="6" ariaLabel="Loading cast"></app-media-grid-skeleton>
+        </section>
+      </div>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="container details-state">
+      <div class="error-container">
+        <p>{{ error() }}</p>
+        <div class="error-actions">
+          <button type="button" class="btn btn-primary" (click)="loadMediaDetails()">Try Again</button>
+          <button type="button" class="btn btn-secondary" (click)="router.navigate(['/'])">Back to Home</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Movie Details -->
+  @if (!isLoading() && !error() && mediaType() === 'movie' && movieDetails()) {
+    @let movie = movieDetails()!;
+    <div class="media-details">
+      <div class="details-hero" [style.background-image]="'url(' + getImageUrl(movie.backdrop_path, 'backdrop') + ')'">
+        <div class="details-hero-scrim"></div>
+        <div class="container details-hero-inner">
+          <div class="hero-layout">
+            <div class="hero-poster">
+              <img [src]="getImageUrl(movie.poster_path, 'poster')" [alt]="movie.title" />
+            </div>
+
+            <div class="hero-info">
+              <h1>
+                {{ movie.title }}
+                @if (movie.release_date) {
+                  <span class="year tabular-nums">({{ movie.release_date | date:'yyyy' }})</span>
+                }
+              </h1>
+
+              @if (movie.tagline) {
+                <p class="tagline">{{ movie.tagline }}</p>
+              }
+
+              <div class="meta-row tabular-nums">
+                <span class="rating-item">
+                  <app-icon name="star" [size]="14" [filled]="true"></app-icon>
+                  {{ movie.vote_average.toFixed(1) }}/10
+                </span>
+                @if (movie.runtime) {
+                  <span>{{ formatRuntime(movie.runtime) }}</span>
+                }
+                @if (movie.release_date) {
+                  <span>{{ movie.release_date | date:'mediumDate' }}</span>
+                }
+              </div>
+
+              <div class="genres-row">
+                @for (genre of movie.genres; track genre.id) {
+                  <span class="hero-chip">{{ genre.name }}</span>
+                }
+              </div>
+
+              <div class="hero-actions">
+                @if (movie.videos && movie.videos.results.length > 0) {
+                  <button type="button" class="btn hero-btn-primary" (click)="playTrailer(getTrailerKey(movie.videos.results)!)">
+                    <app-icon name="play" [size]="15" [filled]="true"></app-icon>
+                    <span>Watch Trailer</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn hero-btn-secondary"
+                  [class.active-red]="isFavorited()"
+                  (click)="toggleFavorite('movie')"
+                  [title]="!isAuthenticated() ? 'Sign in to add to favorites' : ''">
+                  <app-icon name="heart" [size]="15" [filled]="isFavorited()"></app-icon>
+                  <span>{{ isAuthenticated() ? (isFavorited() ? 'Favorited' : 'Favorite') : 'Sign in to Favorite' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn hero-btn-secondary"
+                  [class.active-solid]="isInWatchlist()"
+                  (click)="toggleWatchlist('movie')"
+                  [title]="!isAuthenticated() ? 'Sign in to add to watchlist' : ''">
+                  <app-icon name="bookmark" [size]="15" [filled]="isInWatchlist()"></app-icon>
+                  <span>{{ isAuthenticated() ? (isInWatchlist() ? 'In Watchlist' : 'Watchlist') : 'Sign in for Watchlist' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn hero-btn-secondary"
+                  (click)="startTrivia()"
+                  [title]="!isAuthenticated() ? 'Sign in to play trivia' : 'Test your knowledge'">
+                  <app-icon name="trophy" [size]="15"></app-icon>
+                  <span>{{ isAuthenticated() ? 'Trivia Challenge' : 'Sign in for Trivia' }}</span>
+                </button>
+                <button type="button" class="btn hero-btn-icon" (click)="shareMedia()" aria-label="Share title" title="Share">
+                  <app-icon name="share-2" [size]="16"></app-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container details-body">
+        <section class="section-heading-global">
+          <h2>Overview</h2>
+          <p class="overview-copy">{{ movie.overview }}</p>
+        </section>
+
         @if (watchProviders() && watchProviders()!.results && Object.keys(watchProviders()!.results).length > 0) {
-          <section class="watch-providers-section watch-providers-global">
-            <div class="section-header-with-action collapsible-header" (click)="toggleWatchProviders()" [class.expanded]="isWatchProvidersExpanded()">
+          <section class="watch-providers-global">
+            <div class="section-header-with-action" (click)="toggleWatchProviders()" [class.expanded]="isWatchProvidersExpanded()">
               <div class="header-left">
                 <h2>Available On</h2>
                 @if (isWatchProvidersExpanded()) {
                   <div class="country-selector" (click)="$event.stopPropagation()">
-                    <label for="countrySelect">Region:</label>
-                    <select id="countrySelect" [value]="selectedCountry()" (change)="onCountryChange($event)">
-                      @for (countryCode of availableCountries(); track countryCode) {
-                        <option [value]="countryCode" [selected]="countryCode === selectedCountry()">{{ getCountryName(countryCode) }}</option>
-                      }
-                    </select>
+                    <label for="countrySelect">Region</label>
+                    <div class="select-wrapper">
+                      <select id="countrySelect" [value]="selectedCountry()" (change)="onCountryChange($event)">
+                        @for (countryCode of availableCountries(); track countryCode) {
+                          <option [value]="countryCode" [selected]="countryCode === selectedCountry()">{{ getCountryName(countryCode) }}</option>
+                        }
+                      </select>
+                      <app-icon name="chevron-down" [size]="14" class="select-chevron"></app-icon>
+                    </div>
                   </div>
                 }
               </div>
               <div class="header-right">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron-icon" [style.transform]="isWatchProvidersExpanded() ? 'rotate(0deg)' : 'rotate(-90deg)'">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
+                <app-icon name="chevron-down" [size]="18" class="chevron-icon" [style.transform]="isWatchProvidersExpanded() ? 'rotate(0deg)' : 'rotate(-90deg)'"></app-icon>
               </div>
             </div>
 
             <div class="providers-container" [class.collapsed]="!isWatchProvidersExpanded()">
               @if (selectedCountry() && watchProviders()!.results[selectedCountry()]) {
                 <div class="country-providers">
-                  @if (watchProviders()!.results[selectedCountry()].flatrate ||
-                       watchProviders()!.results[selectedCountry()].rent ||
-                       watchProviders()!.results[selectedCountry()].buy) {
-
+                  @if (watchProviders()!.results[selectedCountry()].flatrate || watchProviders()!.results[selectedCountry()].rent || watchProviders()!.results[selectedCountry()].buy) {
                     @if (watchProviders()!.results[selectedCountry()].flatrate) {
                       <div class="provider-type-group">
                         <h3>Streaming</h3>
                         <div class="providers-list">
                           @for (provider of watchProviders()!.results[selectedCountry()].flatrate; track provider.provider_id) {
                             <div class="provider-item" [title]="provider.provider_name">
-                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name">
+                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name" />
                               <span>{{ provider.provider_name }}</span>
                             </div>
                           }
                         </div>
                       </div>
                     }
-
                     @if (watchProviders()!.results[selectedCountry()].rent) {
                       <div class="provider-type-group">
                         <h3>Rent</h3>
                         <div class="providers-list">
                           @for (provider of watchProviders()!.results[selectedCountry()].rent; track provider.provider_id) {
                             <div class="provider-item" [title]="provider.provider_name">
-                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name">
+                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name" />
                               <span>{{ provider.provider_name }}</span>
                             </div>
                           }
                         </div>
                       </div>
                     }
-
                     @if (watchProviders()!.results[selectedCountry()].buy) {
                       <div class="provider-type-group">
                         <h3>Buy</h3>
                         <div class="providers-list">
                           @for (provider of watchProviders()!.results[selectedCountry()].buy; track provider.provider_id) {
                             <div class="provider-item" [title]="provider.provider_name">
-                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name">
+                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name" />
                               <span>{{ provider.provider_name }}</span>
                             </div>
                           }
                         </div>
                       </div>
                     }
-
                   } @else {
                     <p class="no-providers">Not available in this region.</p>
                   }
@@ -200,27 +236,19 @@
           </section>
         }
 
-        <!-- Cast Section -->
-        @if (movieDetails()!.credits && movieDetails()!.credits.cast.length > 0) {
-          <section class="cast-section section-heading-global">
-            <div class="section-header">
+        @if (movie.credits && movie.credits.cast.length > 0) {
+          <section class="section-heading-global">
+            <div class="section-row-head">
               <h2>Top Cast</h2>
               @if (visibleCastCount() > 10) {
-                <button class="btn btn-text toggle-cast-btn" (click)="showLessCast()">
-                  See Less
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rotated">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
+                <button type="button" class="btn btn-text btn-small" (click)="showLessCast()">See Less</button>
               }
             </div>
 
             <div class="cast-grid">
-              @for (actor of movieDetails()!.credits.cast.slice(0, 10); track actor.id) {
+              @for (actor of movie.credits.cast.slice(0, visibleCastCount()); track actor.id) {
                 <div class="cast-card" (click)="openCastModal(actor.id)">
-                  <div class="cast-image">
-                    <img [src]="getImageUrl(actor.profile_path, 'profile')" [alt]="actor.name">
-                  </div>
+                  <img [src]="getImageUrl(actor.profile_path, 'profile')" [alt]="actor.name" loading="lazy" />
                   <div class="cast-info">
                     <h3>{{ actor.name }}</h3>
                     <p>{{ actor.character }}</p>
@@ -229,58 +257,27 @@
               }
             </div>
 
-            @for (batch of [].constructor(Math.ceil((movieDetails()!.credits.cast.length - 10) / 10)); track $index) {
-              @let batchIndex = $index;
-              @let start = 10 + batchIndex * 10;
-              @let end = start + 10;
-              <div class="expand-collapse-container" [class.expanded]="visibleCastCount() > start">
-                <div class="expand-content">
-                  <div class="cast-grid additional-cast">
-                    @for (actor of movieDetails()!.credits.cast.slice(start, end); track actor.id) {
-                      <div class="cast-card" (click)="openCastModal(actor.id)">
-                        <div class="cast-image">
-                          <img [src]="getImageUrl(actor.profile_path, 'profile')" [alt]="actor.name">
-                        </div>
-                        <div class="cast-info">
-                          <h3>{{ actor.name }}</h3>
-                          <p>{{ actor.character }}</p>
-                        </div>
-                      </div>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-
-            @if (movieDetails()!.credits.cast.length > 10) {
-              <div class="cast-actions-bottom">
-                @if (movieDetails()!.credits.cast.length > visibleCastCount()) {
-                  <button class="btn btn-text toggle-cast-btn" (click)="showMoreCast()">
-                    See More
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
+            @if (movie.credits.cast.length > 10) {
+              <div class="cast-more-row">
+                @if (movie.credits.cast.length > visibleCastCount()) {
+                  <button type="button" class="btn btn-secondary btn-small" (click)="showMoreCast()">
+                    <span>See More Cast</span>
+                    <app-icon name="chevron-down" [size]="15"></app-icon>
                   </button>
                 }
                 @if (visibleCastCount() > 10) {
-                  <button class="btn btn-text toggle-cast-btn" (click)="showLessCast()">
-                    See Less
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rotated">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </button>
+                  <button type="button" class="btn btn-ghost btn-small" (click)="showLessCast()">See Less</button>
                 }
               </div>
             }
           </section>
         }
 
-        <!-- Crew Section -->
-        @if (movieDetails()!.credits && movieDetails()!.credits.crew.length > 0) {
-          <section class="crew-section">
+        @if (movie.credits && movie.credits.crew.length > 0) {
+          <section class="section-heading-global">
             <h2>Crew</h2>
             <div class="crew-grid">
-              @for (crewMember of getKeyCrewMembers(movieDetails()!.credits.crew); track crewMember.id + '-' + crewMember.job) {
+              @for (crewMember of getKeyCrewMembers(movie.credits.crew); track crewMember.id + '-' + crewMember.job) {
                 <div class="crew-card">
                   <h3>{{ crewMember.name }}</h3>
                   <p>{{ crewMember.job }}</p>
@@ -290,20 +287,16 @@
           </section>
         }
 
-        <!-- Videos Section -->
-        @if (movieDetails()!.videos && movieDetails()!.videos.results.length > 0) {
-          <section class="videos-section section-heading-global">
+        @if (movie.videos && movie.videos.results.length > 0) {
+          <section class="section-heading-global">
             <h2>Videos</h2>
             <div class="videos-grid">
-              @for (video of movieDetails()!.videos.results.slice(0, 3); track video.id) {
+              @for (video of movie.videos.results.slice(0, 3); track video.id) {
                 <div class="video-card" (click)="playTrailer(video.key)">
                   <div class="video-thumbnail">
-                    <img [src]="getYouTubeThumbnail(video.key)" [alt]="video.name">
+                    <img [src]="getYouTubeThumbnail(video.key)" [alt]="video.name" loading="lazy" />
                     <div class="play-icon">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polygon points="10 8 16 12 10 16 10 8"></polygon>
-                      </svg>
+                      <app-icon name="play" [size]="18" [filled]="true"></app-icon>
                     </div>
                   </div>
                   <div class="video-info">
@@ -316,19 +309,16 @@
           </section>
         }
 
-        <!-- Similar Movies Section -->
-        @if (movieDetails()!.similar && movieDetails()!.similar.results.length > 0) {
-          <section class="similar-section section-heading-global">
+        @if (movie.similar && movie.similar.results.length > 0) {
+          <section class="section-heading-global">
             <h2>Similar Movies</h2>
             <div class="similar-grid">
-              @for (movie of movieDetails()!.similar.results.slice(0, 6); track movie.id) {
-                <div class="similar-card" (click)="navigateToDetails('movie', movie.id)">
-                  <div class="similar-image">
-                    <img [src]="getImageUrl(movie.poster_path, 'poster')" [alt]="movie.title">
-                  </div>
-                  <div class="similar-info">
-                    <h3>{{ movie.title }}</h3>
-                    <p>{{ movie.release_date | date:'yyyy' }}</p>
+              @for (sim of movie.similar.results.slice(0, 6); track sim.id) {
+                <div class="similar-card" (click)="navigateToDetails('movie', sim.id)">
+                  <img [src]="getImageUrl(sim.poster_path, 'poster')" [alt]="sim.title" loading="lazy" />
+                  <div>
+                    <h3>{{ sim.title }}</h3>
+                    <p>{{ sim.release_date | date:'yyyy' }}</p>
                   </div>
                 </div>
               }
@@ -336,19 +326,16 @@
           </section>
         }
 
-        <!-- Recommendations Section -->
-        @if (movieDetails()!.recommendations && movieDetails()!.recommendations.results.length > 0) {
-          <section class="recommendations-section section-heading-global">
+        @if (movie.recommendations && movie.recommendations.results.length > 0) {
+          <section class="section-heading-global">
             <h2>Recommendations</h2>
             <div class="recommendations-grid">
-              @for (movie of movieDetails()!.recommendations.results.slice(0, 6); track movie.id) {
-                <div class="recommendation-card" (click)="navigateToDetails('movie', movie.id)">
-                  <div class="recommendation-image">
-                    <img [src]="getImageUrl(movie.poster_path, 'poster')" [alt]="movie.title">
-                  </div>
-                  <div class="recommendation-info">
-                    <h3>{{ movie.title }}</h3>
-                    <p>{{ movie.release_date | date:'yyyy' }}</p>
+              @for (rec of movie.recommendations.results.slice(0, 6); track rec.id) {
+                <div class="recommendation-card" (click)="navigateToDetails('movie', rec.id)">
+                  <img [src]="getImageUrl(rec.poster_path, 'poster')" [alt]="rec.title" loading="lazy" />
+                  <div>
+                    <h3>{{ rec.title }}</h3>
+                    <p>{{ rec.release_date | date:'yyyy' }}</p>
                   </div>
                 </div>
               }
@@ -356,38 +343,37 @@
           </section>
         }
 
-        <!-- Additional Information Section -->
-        <section class="additional-info-section section-heading-global">
+        <section class="section-heading-global">
           <h2>Additional Information</h2>
           <div class="info-grid">
-            @if (movieDetails()!.budget > 0) {
+            @if (movie.budget > 0) {
               <div class="info-item">
                 <h3>Budget</h3>
-                <p>{{ formatCurrency(movieDetails()!.budget) }}</p>
+                <p class="tabular-nums">{{ formatCurrency(movie.budget) }}</p>
               </div>
             }
-            @if (movieDetails()!.revenue > 0) {
+            @if (movie.revenue > 0) {
               <div class="info-item">
                 <h3>Revenue</h3>
-                <p>{{ formatCurrency(movieDetails()!.revenue) }}</p>
+                <p class="tabular-nums">{{ formatCurrency(movie.revenue) }}</p>
               </div>
             }
-            @if (movieDetails()!.status) {
+            @if (movie.status) {
               <div class="info-item">
                 <h3>Status</h3>
-                <p>{{ movieDetails()!.status }}</p>
+                <p>{{ movie.status }}</p>
               </div>
             }
-            @if (movieDetails()!.original_language) {
+            @if (movie.original_language) {
               <div class="info-item">
                 <h3>Original Language</h3>
-                <p>{{ getLanguageName(movieDetails()!.original_language) }}</p>
+                <p>{{ getLanguageName(movie.original_language) }}</p>
               </div>
             }
-            @if (movieDetails()!.production_companies && movieDetails()!.production_companies.length > 0) {
+            @if (movie.production_companies && movie.production_companies.length > 0) {
               <div class="info-item">
-                <h3>Production Companies</h3>
-                <p>{{ getProductionCompanies(movieDetails()!.production_companies) }}</p>
+                <h3>Production</h3>
+                <p>{{ getProductionCompanies(movie.production_companies) }}</p>
               </div>
             }
           </div>
@@ -398,173 +384,158 @@
 
   <!-- TV Show Details -->
   @if (!isLoading() && !error() && mediaType() === 'tvshow' && tvShowDetails()) {
-    <div class="media-details tvshow-details">
-      <!-- Backdrop -->
-      <div class="backdrop" [style.background-image]="'url(' + getImageUrl(tvShowDetails()!.backdrop_path, 'backdrop') + ')'">
-        <div class="backdrop-overlay">
-          <div class="container">
-            <div class="media-header media-header-global">
-              <div class="poster">
-                <img [src]="getImageUrl(tvShowDetails()!.poster_path, 'poster')" [alt]="tvShowDetails()!.name">
-              </div>
-              <div class="media-info">
-                <h1>{{ tvShowDetails()!.name }} <span class="year">({{ tvShowDetails()!.first_air_date | date:'yyyy' }})</span></h1>
-                @if (tvShowDetails()!.tagline) {
-                  <p class="tagline">"{{ tvShowDetails()!.tagline }}"</p>
+    @let show = tvShowDetails()!;
+    <div class="media-details">
+      <div class="details-hero" [style.background-image]="'url(' + getImageUrl(show.backdrop_path, 'backdrop') + ')'">
+        <div class="details-hero-scrim"></div>
+        <div class="container details-hero-inner">
+          <div class="hero-layout">
+            <div class="hero-poster">
+              <img [src]="getImageUrl(show.poster_path, 'poster')" [alt]="show.name" />
+            </div>
+
+            <div class="hero-info">
+              <h1>
+                {{ show.name }}
+                @if (show.first_air_date) {
+                  <span class="year tabular-nums">({{ show.first_air_date | date:'yyyy' }})</span>
                 }
-                <div class="meta-info">
-                  <span class="rating">
-                    <span class="star">★</span> {{ tvShowDetails()!.vote_average.toFixed(1) }}/10
-                  </span>
-                  <span class="seasons">{{ tvShowDetails()!.number_of_seasons }} Season{{ tvShowDetails()!.number_of_seasons !== 1 ? 's' : '' }}</span>
-                  <span class="episodes">{{ tvShowDetails()!.number_of_episodes }} Episode{{ tvShowDetails()!.number_of_episodes !== 1 ? 's' : '' }}</span>
-                </div>
-                <div class="genres">
-                  @for (genre of tvShowDetails()!.genres; track genre.id) {
-                    <span class="genre-tag">{{ genre.name }}</span>
-                  }
-                </div>
-                <div class="actions">
-                  @if (tvShowDetails()!.videos && tvShowDetails()!.videos.results.length > 0) {
-                    <button class="btn btn-primary" (click)="playTrailer(getTrailerKey(tvShowDetails()!.videos.results)!)">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                      </svg>
-                      Watch Trailer
-                    </button>
-                  }
-                  <button class="btn btn-secondary" (click)="toggleFavorite('tvshow')" [title]="!isAuthenticated() ? 'Sign in to add to favorites' : ''">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" [attr.fill]="isFavorited() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                    @if (isAuthenticated()) {
-                      {{ isFavorited() ? 'Remove from Favorites' : 'Add to Favorites' }}
-                    } @else {
-                      Sign in to Favorite
-                    }
+              </h1>
+
+              @if (show.tagline) {
+                <p class="tagline">{{ show.tagline }}</p>
+              }
+
+              <div class="meta-row tabular-nums">
+                <span class="rating-item">
+                  <app-icon name="star" [size]="14" [filled]="true"></app-icon>
+                  {{ show.vote_average.toFixed(1) }}/10
+                </span>
+                <span>{{ show.number_of_seasons }} Season{{ show.number_of_seasons !== 1 ? 's' : '' }}</span>
+                <span>{{ show.number_of_episodes }} Episode{{ show.number_of_episodes !== 1 ? 's' : '' }}</span>
+              </div>
+
+              <div class="genres-row">
+                @for (genre of show.genres; track genre.id) {
+                  <span class="hero-chip">{{ genre.name }}</span>
+                }
+              </div>
+
+              <div class="hero-actions">
+                @if (show.videos && show.videos.results.length > 0) {
+                  <button type="button" class="btn hero-btn-primary" (click)="playTrailer(getTrailerKey(show.videos.results)!)">
+                    <app-icon name="play" [size]="15" [filled]="true"></app-icon>
+                    <span>Watch Trailer</span>
                   </button>
-                  <button class="btn btn-secondary" (click)="toggleWatchlist('tvshow')" [title]="!isAuthenticated() ? 'Sign in to add to watchlist' : ''">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" [attr.fill]="isInWatchlist() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                      <polyline points="14,2 14,8 20,8"></polyline>
-                      <line x1="16" y1="13" x2="8" y2="13"></line>
-                      <line x1="16" y1="17" x2="8" y2="17"></line>
-                      <polyline points="10,9 9,9 8,9"></polyline>
-                    </svg>
-                    @if (isAuthenticated()) {
-                      {{ isInWatchlist() ? 'Remove from Watchlist' : 'Add to Watchlist' }}
-                    } @else {
-                      Sign in for Watchlist
-                    }
-                  </button>
-                  <button class="btn btn-accent" (click)="startTrivia()" [title]="!isAuthenticated() ? 'Sign in to play trivia' : 'Test your knowledge about this TV show'">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="3"></circle>
-                      <path d="M12 1v6M12 17v6M4.22 4.22l4.24 4.24M15.54 15.54l4.24 4.24M1 12h6M17 12h6M4.22 19.78l4.24-4.24M15.54 8.46l4.24-4.24"></path>
-                    </svg>
-                    @if (isAuthenticated()) {
-                      Trivia Challenge
-                    } @else {
-                      Sign in for Trivia
-                    }
-                  </button>
-                  <button class="btn btn-secondary" (click)="shareMedia()">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="18" cy="5" r="3"></circle>
-                      <circle cx="6" cy="12" r="3"></circle>
-                      <circle cx="18" cy="19" r="3"></circle>
-                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                    </svg>
-                    Share
-                  </button>
-                </div>
+                }
+                <button
+                  type="button"
+                  class="btn hero-btn-secondary"
+                  [class.active-red]="isFavorited()"
+                  (click)="toggleFavorite('tvshow')"
+                  [title]="!isAuthenticated() ? 'Sign in to add to favorites' : ''">
+                  <app-icon name="heart" [size]="15" [filled]="isFavorited()"></app-icon>
+                  <span>{{ isAuthenticated() ? (isFavorited() ? 'Favorited' : 'Favorite') : 'Sign in to Favorite' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn hero-btn-secondary"
+                  [class.active-solid]="isInWatchlist()"
+                  (click)="toggleWatchlist('tvshow')"
+                  [title]="!isAuthenticated() ? 'Sign in to add to watchlist' : ''">
+                  <app-icon name="bookmark" [size]="15" [filled]="isInWatchlist()"></app-icon>
+                  <span>{{ isAuthenticated() ? (isInWatchlist() ? 'In Watchlist' : 'Watchlist') : 'Sign in for Watchlist' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn hero-btn-secondary"
+                  (click)="startTrivia()"
+                  [title]="!isAuthenticated() ? 'Sign in to play trivia' : 'Test your knowledge'">
+                  <app-icon name="trophy" [size]="15"></app-icon>
+                  <span>{{ isAuthenticated() ? 'Trivia Challenge' : 'Sign in for Trivia' }}</span>
+                </button>
+                <button type="button" class="btn hero-btn-icon" (click)="shareMedia()" aria-label="Share title" title="Share">
+                  <app-icon name="share-2" [size]="16"></app-icon>
+                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="container">
-        <!-- Overview Section -->
-        <section class="overview-section section-heading-global">
+      <div class="container details-body">
+        <section class="section-heading-global">
           <h2>Overview</h2>
-          <p>{{ tvShowDetails()!.overview }}</p>
+          <p class="overview-copy">{{ show.overview }}</p>
         </section>
 
-        <!-- Watch Providers Section -->
         @if (watchProviders() && watchProviders()!.results && Object.keys(watchProviders()!.results).length > 0) {
-          <section class="watch-providers-section watch-providers-global">
-            <div class="section-header-with-action collapsible-header" (click)="toggleWatchProviders()" [class.expanded]="isWatchProvidersExpanded()">
+          <section class="watch-providers-global">
+            <div class="section-header-with-action" (click)="toggleWatchProviders()" [class.expanded]="isWatchProvidersExpanded()">
               <div class="header-left">
                 <h2>Available On</h2>
                 @if (isWatchProvidersExpanded()) {
                   <div class="country-selector" (click)="$event.stopPropagation()">
-                    <label for="countrySelectTv">Region:</label>
-                    <select id="countrySelectTv" [value]="selectedCountry()" (change)="onCountryChange($event)">
-                      @for (countryCode of availableCountries(); track countryCode) {
-                        <option [value]="countryCode" [selected]="countryCode === selectedCountry()">{{ getCountryName(countryCode) }}</option>
-                      }
-                    </select>
+                    <label for="countrySelectTv">Region</label>
+                    <div class="select-wrapper">
+                      <select id="countrySelectTv" [value]="selectedCountry()" (change)="onCountryChange($event)">
+                        @for (countryCode of availableCountries(); track countryCode) {
+                          <option [value]="countryCode" [selected]="countryCode === selectedCountry()">{{ getCountryName(countryCode) }}</option>
+                        }
+                      </select>
+                      <app-icon name="chevron-down" [size]="14" class="select-chevron"></app-icon>
+                    </div>
                   </div>
                 }
               </div>
               <div class="header-right">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron-icon" [style.transform]="isWatchProvidersExpanded() ? 'rotate(0deg)' : 'rotate(-90deg)'">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
+                <app-icon name="chevron-down" [size]="18" class="chevron-icon" [style.transform]="isWatchProvidersExpanded() ? 'rotate(0deg)' : 'rotate(-90deg)'"></app-icon>
               </div>
             </div>
 
             <div class="providers-container" [class.collapsed]="!isWatchProvidersExpanded()">
               @if (selectedCountry() && watchProviders()!.results[selectedCountry()]) {
                 <div class="country-providers">
-                  @if (watchProviders()!.results[selectedCountry()].flatrate ||
-                       watchProviders()!.results[selectedCountry()].rent ||
-                       watchProviders()!.results[selectedCountry()].buy) {
-
+                  @if (watchProviders()!.results[selectedCountry()].flatrate || watchProviders()!.results[selectedCountry()].rent || watchProviders()!.results[selectedCountry()].buy) {
                     @if (watchProviders()!.results[selectedCountry()].flatrate) {
                       <div class="provider-type-group">
                         <h3>Streaming</h3>
                         <div class="providers-list">
                           @for (provider of watchProviders()!.results[selectedCountry()].flatrate; track provider.provider_id) {
                             <div class="provider-item" [title]="provider.provider_name">
-                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name">
+                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name" />
                               <span>{{ provider.provider_name }}</span>
                             </div>
                           }
                         </div>
                       </div>
                     }
-
                     @if (watchProviders()!.results[selectedCountry()].rent) {
                       <div class="provider-type-group">
                         <h3>Rent</h3>
                         <div class="providers-list">
                           @for (provider of watchProviders()!.results[selectedCountry()].rent; track provider.provider_id) {
                             <div class="provider-item" [title]="provider.provider_name">
-                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name">
+                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name" />
                               <span>{{ provider.provider_name }}</span>
                             </div>
                           }
                         </div>
                       </div>
                     }
-
                     @if (watchProviders()!.results[selectedCountry()].buy) {
                       <div class="provider-type-group">
                         <h3>Buy</h3>
                         <div class="providers-list">
                           @for (provider of watchProviders()!.results[selectedCountry()].buy; track provider.provider_id) {
                             <div class="provider-item" [title]="provider.provider_name">
-                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name">
+                              <img [src]="getImageUrl(provider.logo_path, 'logo')" [alt]="provider.provider_name" />
                               <span>{{ provider.provider_name }}</span>
                             </div>
                           }
                         </div>
                       </div>
                     }
-
                   } @else {
                     <p class="no-providers">Not available in this region.</p>
                   }
@@ -574,22 +545,16 @@
           </section>
         }
 
-        <!-- Seasons Section -->
-        @if (tvShowDetails()!.seasons && tvShowDetails()!.seasons.length > 0) {
-          <section class="seasons-section section-heading-global">
+        @if (show.seasons && show.seasons.length > 0) {
+          <section class="section-heading-global">
             <h2>Seasons</h2>
             <div class="seasons-grid">
-              @for (season of tvShowDetails()!.seasons; track season.id) {
+              @for (season of show.seasons; track season.id) {
                 <div class="season-card">
-                  <div class="season-image">
-                    <img [src]="getImageUrl(season.poster_path, 'poster')" [alt]="season.name">
-                  </div>
-                  <div class="season-info">
+                  <img [src]="getImageUrl(season.poster_path, 'poster')" [alt]="season.name" loading="lazy" />
+                  <div>
                     <h3>{{ season.name }}</h3>
                     <p>{{ season.episode_count }} Episode{{ season.episode_count !== 1 ? 's' : '' }}</p>
-                    @if (season.air_date) {
-                      <p>{{ season.air_date | date:'mediumDate' }}</p>
-                    }
                   </div>
                 </div>
               }
@@ -597,27 +562,19 @@
           </section>
         }
 
-        <!-- Cast Section -->
-        @if (tvShowDetails()!.credits && tvShowDetails()!.credits.cast.length > 0) {
-          <section class="cast-section section-heading-global">
-            <div class="section-header">
+        @if (show.credits && show.credits.cast.length > 0) {
+          <section class="section-heading-global">
+            <div class="section-row-head">
               <h2>Top Cast</h2>
               @if (visibleCastCount() > 10) {
-                <button class="btn btn-text toggle-cast-btn" (click)="showLessCast()">
-                  See Less
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rotated">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                  </svg>
-                </button>
+                <button type="button" class="btn btn-text btn-small" (click)="showLessCast()">See Less</button>
               }
             </div>
 
             <div class="cast-grid">
-              @for (actor of tvShowDetails()!.credits.cast.slice(0, 10); track actor.id) {
+              @for (actor of show.credits.cast.slice(0, visibleCastCount()); track actor.id) {
                 <div class="cast-card" (click)="openCastModal(actor.id)">
-                  <div class="cast-image">
-                    <img [src]="getImageUrl(actor.profile_path, 'profile')" [alt]="actor.name">
-                  </div>
+                  <img [src]="getImageUrl(actor.profile_path, 'profile')" [alt]="actor.name" loading="lazy" />
                   <div class="cast-info">
                     <h3>{{ actor.name }}</h3>
                     <p>{{ actor.character }}</p>
@@ -626,63 +583,30 @@
               }
             </div>
 
-            @for (batch of [].constructor(Math.ceil((tvShowDetails()!.credits.cast.length - 10) / 10)); track $index) {
-              @let batchIndex = $index;
-              @let start = 10 + batchIndex * 10;
-              @let end = start + 10;
-              <div class="expand-collapse-container" [class.expanded]="visibleCastCount() > start">
-                <div class="expand-content">
-                  <div class="cast-grid additional-cast">
-                    @for (actor of tvShowDetails()!.credits.cast.slice(start, end); track actor.id) {
-                      <div class="cast-card" (click)="openCastModal(actor.id)">
-                        <div class="cast-image">
-                          <img [src]="getImageUrl(actor.profile_path, 'profile')" [alt]="actor.name">
-                        </div>
-                        <div class="cast-info">
-                          <h3>{{ actor.name }}</h3>
-                          <p>{{ actor.character }}</p>
-                        </div>
-                      </div>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-
-            @if (tvShowDetails()!.credits.cast.length > 10) {
-              <div class="cast-actions-bottom">
-                @if (tvShowDetails()!.credits.cast.length > visibleCastCount()) {
-                  <button class="btn btn-text toggle-cast-btn" (click)="showMoreCast()">
-                    See More
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
+            @if (show.credits.cast.length > 10) {
+              <div class="cast-more-row">
+                @if (show.credits.cast.length > visibleCastCount()) {
+                  <button type="button" class="btn btn-secondary btn-small" (click)="showMoreCast()">
+                    <span>See More Cast</span>
+                    <app-icon name="chevron-down" [size]="15"></app-icon>
                   </button>
                 }
                 @if (visibleCastCount() > 10) {
-                  <button class="btn btn-text toggle-cast-btn" (click)="showLessCast()">
-                    See Less
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rotated">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </button>
+                  <button type="button" class="btn btn-ghost btn-small" (click)="showLessCast()">See Less</button>
                 }
               </div>
             }
           </section>
         }
 
-        <!-- Creators Section -->
-        @if (tvShowDetails()!.created_by && tvShowDetails()!.created_by.length > 0) {
-          <section class="creators-section">
+        @if (show.created_by && show.created_by.length > 0) {
+          <section class="section-heading-global">
             <h2>Created By</h2>
             <div class="creators-grid">
-              @for (creator of tvShowDetails()!.created_by; track creator.id) {
+              @for (creator of show.created_by; track creator.id) {
                 <div class="creator-card">
-                  <div class="creator-image">
-                    <img [src]="getImageUrl(creator.profile_path, 'profile')" [alt]="creator.name">
-                  </div>
-                  <div class="creator-info">
+                  <img [src]="getImageUrl(creator.profile_path, 'profile')" [alt]="creator.name" loading="lazy" />
+                  <div>
                     <h3>{{ creator.name }}</h3>
                   </div>
                 </div>
@@ -691,20 +615,16 @@
           </section>
         }
 
-        <!-- Videos Section -->
-        @if (tvShowDetails()!.videos && tvShowDetails()!.videos.results.length > 0) {
-          <section class="videos-section section-heading-global">
+        @if (show.videos && show.videos.results.length > 0) {
+          <section class="section-heading-global">
             <h2>Videos</h2>
             <div class="videos-grid">
-              @for (video of tvShowDetails()!.videos.results.slice(0, 3); track video.id) {
+              @for (video of show.videos.results.slice(0, 3); track video.id) {
                 <div class="video-card" (click)="playTrailer(video.key)">
                   <div class="video-thumbnail">
-                    <img [src]="getYouTubeThumbnail(video.key)" [alt]="video.name">
+                    <img [src]="getYouTubeThumbnail(video.key)" [alt]="video.name" loading="lazy" />
                     <div class="play-icon">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polygon points="10 8 16 12 10 16 10 8"></polygon>
-                      </svg>
+                      <app-icon name="play" [size]="18" [filled]="true"></app-icon>
                     </div>
                   </div>
                   <div class="video-info">
@@ -717,19 +637,16 @@
           </section>
         }
 
-        <!-- Similar TV Shows Section -->
-        @if (tvShowDetails()!.similar && tvShowDetails()!.similar.results.length > 0) {
-          <section class="similar-section section-heading-global">
+        @if (show.similar && show.similar.results.length > 0) {
+          <section class="section-heading-global">
             <h2>Similar TV Shows</h2>
             <div class="similar-grid">
-              @for (tvShow of tvShowDetails()!.similar.results.slice(0, 6); track tvShow.id) {
-                <div class="similar-card" (click)="navigateToDetails('tvshow', tvShow.id)">
-                  <div class="similar-image">
-                    <img [src]="getImageUrl(tvShow.poster_path, 'poster')" [alt]="tvShow.name">
-                  </div>
-                  <div class="similar-info">
-                    <h3>{{ tvShow.name }}</h3>
-                    <p>{{ tvShow.first_air_date | date:'yyyy' }}</p>
+              @for (sim of show.similar.results.slice(0, 6); track sim.id) {
+                <div class="similar-card" (click)="navigateToDetails('tvshow', sim.id)">
+                  <img [src]="getImageUrl(sim.poster_path, 'poster')" [alt]="sim.name" loading="lazy" />
+                  <div>
+                    <h3>{{ sim.name }}</h3>
+                    <p>{{ sim.first_air_date | date:'yyyy' }}</p>
                   </div>
                 </div>
               }
@@ -737,19 +654,16 @@
           </section>
         }
 
-        <!-- Recommendations Section -->
-        @if (tvShowDetails()!.recommendations && tvShowDetails()!.recommendations.results.length > 0) {
-          <section class="recommendations-section section-heading-global">
+        @if (show.recommendations && show.recommendations.results.length > 0) {
+          <section class="section-heading-global">
             <h2>Recommendations</h2>
             <div class="recommendations-grid">
-              @for (tvShow of tvShowDetails()!.recommendations.results.slice(0, 6); track tvShow.id) {
-                <div class="recommendation-card" (click)="navigateToDetails('tvshow', tvShow.id)">
-                  <div class="recommendation-image">
-                    <img [src]="getImageUrl(tvShow.poster_path, 'poster')" [alt]="tvShow.name">
-                  </div>
-                  <div class="recommendation-info">
-                    <h3>{{ tvShow.name }}</h3>
-                    <p>{{ tvShow.first_air_date | date:'yyyy' }}</p>
+              @for (rec of show.recommendations.results.slice(0, 6); track rec.id) {
+                <div class="recommendation-card" (click)="navigateToDetails('tvshow', rec.id)">
+                  <img [src]="getImageUrl(rec.poster_path, 'poster')" [alt]="rec.name" loading="lazy" />
+                  <div>
+                    <h3>{{ rec.name }}</h3>
+                    <p>{{ rec.first_air_date | date:'yyyy' }}</p>
                   </div>
                 </div>
               }
@@ -757,38 +671,37 @@
           </section>
         }
 
-        <!-- Additional Information Section -->
-        <section class="additional-info-section section-heading-global">
+        <section class="section-heading-global">
           <h2>Additional Information</h2>
           <div class="info-grid">
-            @if (tvShowDetails()!.status) {
+            @if (show.status) {
               <div class="info-item">
                 <h3>Status</h3>
-                <p>{{ tvShowDetails()!.status }}</p>
+                <p>{{ show.status }}</p>
               </div>
             }
-            @if (tvShowDetails()!.type) {
+            @if (show.type) {
               <div class="info-item">
                 <h3>Type</h3>
-                <p>{{ tvShowDetails()!.type }}</p>
+                <p>{{ show.type }}</p>
               </div>
             }
-            @if (tvShowDetails()!.original_language) {
+            @if (show.original_language) {
               <div class="info-item">
                 <h3>Original Language</h3>
-                <p>{{ getLanguageName(tvShowDetails()!.original_language) }}</p>
+                <p>{{ getLanguageName(show.original_language) }}</p>
               </div>
             }
-            @if (tvShowDetails()!.networks && tvShowDetails()!.networks.length > 0) {
+            @if (show.networks && show.networks.length > 0) {
               <div class="info-item">
                 <h3>Networks</h3>
-                <p>{{ getNetworks(tvShowDetails()!.networks) }}</p>
+                <p>{{ getNetworks(show.networks) }}</p>
               </div>
             }
-            @if (tvShowDetails()!.production_companies && tvShowDetails()!.production_companies.length > 0) {
+            @if (show.production_companies && show.production_companies.length > 0) {
               <div class="info-item">
-                <h3>Production Companies</h3>
-                <p>{{ getProductionCompanies(tvShowDetails()!.production_companies) }}</p>
+                <h3>Production</h3>
+                <p>{{ getProductionCompanies(show.production_companies) }}</p>
               </div>
             }
           </div>
@@ -796,19 +709,17 @@
       </div>
     </div>
   }
+
   @if (!isLoading() && !error()) {
     <app-ai-review-chat [mediaId]="mediaId()" [mediaType]="mediaType() === 'movie' ? 'movie' : 'tv'"></app-ai-review-chat>
   }
 
   <!-- Trailer Modal -->
   @if (showTrailer() && trailerUrl()) {
-    <div class="trailer-modal-overlay" [class.closing]="isTrailerClosing()" (click)="closeTrailer()">
-      <div class="trailer-modal-container" [class.closing]="isTrailerClosing()" (click)="$event.stopPropagation()">
-        <button class="close-modal" (click)="closeTrailer()">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
+    <div class="modal-backdrop" (click)="closeTrailer()">
+      <div class="trailer-modal" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close-btn" (click)="closeTrailer()" aria-label="Close trailer">
+          <app-icon name="x" [size]="20"></app-icon>
         </button>
         <div class="video-wrapper">
           <iframe
@@ -824,85 +735,79 @@
 
   <!-- Cast Details Modal -->
   @if (isCastModalOpen()) {
-    <div class="modal-overlay" [class.closing]="isCastModalClosing()" (click)="closeCastModal()">
-      <div class="modal-content cast-modal" [class.closing]="isCastModalClosing()" (click)="$event.stopPropagation()">
-        <button class="modal-close" (click)="closeCastModal()">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
+    <div class="modal-backdrop" (click)="closeCastModal()">
+      <div class="cast-modal" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close-btn inside" (click)="closeCastModal()" aria-label="Close cast details">
+          <app-icon name="x" [size]="18"></app-icon>
         </button>
 
-        <div class="modal-scroll-container">
+        <div class="cast-modal-scroll">
           @if (isLoadingPerson()) {
-            <div class="modal-loading">
-              <div class="loading-spinner"></div>
-              <p>Loading cast details...</p>
+            <div role="status" aria-busy="true" style="display: flex; flex-direction: column; gap: 1.25rem;">
+              <span class="sr-only">Loading cast details</span>
+              <div class="cast-modal-head" aria-hidden="true">
+                <div class="skeleton" style="width: 108px; aspect-ratio: 2 / 3; flex-shrink: 0;"></div>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 0.6rem;">
+                  <div class="skeleton skeleton-title" style="width: 55%; height: 26px;"></div>
+                  <div class="skeleton skeleton-line" style="width: 72%;"></div>
+                  <div class="skeleton skeleton-pill" style="width: 88px; height: 24px;"></div>
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem;" aria-hidden="true">
+                <div class="skeleton skeleton-line" style="width: 100%;"></div>
+                <div class="skeleton skeleton-line" style="width: 94%;"></div>
+                <div class="skeleton skeleton-line" style="width: 78%;"></div>
+              </div>
+              <div class="credits-grid" aria-hidden="true">
+                @for (i of [1, 2, 3, 4]; track i) {
+                  <div class="skeleton" style="width: 100%; aspect-ratio: 2 / 3;"></div>
+                }
+              </div>
             </div>
           } @else if (selectedPerson()) {
-            <div class="cast-details-modal">
-              <div class="cast-header">
-                <div class="cast-modal-image">
-                  <img [src]="getImageUrl(selectedPerson()!.profile_path, 'profile')" [alt]="selectedPerson()!.name">
-                </div>
-                <div class="cast-modal-info">
-                  <h2>{{ selectedPerson()!.name }}</h2>
-                  @if (selectedPerson()!.birthday) {
-                    <p class="cast-meta">Born: {{ selectedPerson()!.birthday | date:'longDate' }} @if (selectedPerson()!.place_of_birth) { in {{ selectedPerson()!.place_of_birth }} }</p>
-                  }
-                  @if (selectedPerson()!.deathday) {
-                    <p class="cast-meta">Died: {{ selectedPerson()!.deathday | date:'longDate' }}</p>
-                  }
-                  <p class="cast-dept">Known for: {{ selectedPerson()!.known_for_department }}</p>
-                </div>
-              </div>
-
-              <div class="cast-body">
-                @if (selectedPerson()!.biography) {
-                  <div class="cast-bio">
-                    <h3>Biography</h3>
-                    <p>{{ selectedPerson()!.biography }}</p>
-                  </div>
+            <div class="cast-modal-head">
+              <img [src]="getImageUrl(selectedPerson()!.profile_path, 'profile')" [alt]="selectedPerson()!.name" />
+              <div>
+                <h2>{{ selectedPerson()!.name }}</h2>
+                @if (selectedPerson()!.birthday) {
+                  <p class="cast-meta">Born {{ selectedPerson()!.birthday | date:'longDate' }}@if (selectedPerson()!.place_of_birth) { &middot; {{ selectedPerson()!.place_of_birth }} }</p>
                 }
-
-                @if (selectedPerson()!.combined_credits) {
-                  <div class="cast-credits">
-                    <div class="credits-tabs">
-                      <button class="tab-btn" [class.active]="activeCastTab() === 'movie'" (click)="setCastTab('movie')">Movies</button>
-                      <button class="tab-btn" [class.active]="activeCastTab() === 'tv'" (click)="setCastTab('tv')">TV Shows</button>
-                    </div>
-
-                    @if (getFilteredCredits().length > 0) {
-                      <div class="credits-grid">
-                        @for (credit of getFilteredCredits(); track credit.id + '-' + (credit.character || credit.job || '')) {
-                          <div class="credit-card" (click)="navigateToDetails(credit.title ? 'movie' : 'tvshow', credit.id); closeCastModal()">
-                            <div class="credit-image">
-                              <img [src]="getImageUrl(credit.poster_path, 'poster')" [alt]="credit.title || credit.name">
-                            </div>
-                            <div class="credit-info">
-                              <h4>{{ credit.title || credit.name }}</h4>
-                              <p>
-                                {{ (credit.release_date || credit.first_air_date) | date:'yyyy' }}
-                                @if (credit.name) {
-                                  @if (credit.episode_count) {
-                                    <span> • {{ credit.episode_count }} {{ credit.episode_count === 1 ? 'episode' : 'episodes' }}</span>
-                                  }
-                                  @if (credit.season_number) {
-                                    <span> • Season {{ credit.season_number }}</span>
-                                  }
-                                }
-                              </p>
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    } @else {
-                      <p class="no-credits">No {{ activeCastTab() === 'movie' ? 'movies' : 'TV shows' }} found for this cast member.</p>
-                    }
-                  </div>
+                @if (selectedPerson()!.deathday) {
+                  <p class="cast-meta">Died {{ selectedPerson()!.deathday | date:'longDate' }}</p>
                 }
+                <span class="nr-pill">{{ selectedPerson()!.known_for_department }}</span>
               </div>
             </div>
+
+            @if (selectedPerson()!.biography) {
+              <div class="cast-bio">
+                <h3>Biography</h3>
+                <p>{{ selectedPerson()!.biography }}</p>
+              </div>
+            }
+
+            @if (selectedPerson()!.combined_credits) {
+              <div class="cast-credits">
+                <div class="credits-tabs">
+                  <button type="button" class="btn-tab" [class.active]="activeCastTab() === 'movie'" (click)="setCastTab('movie')">Movies</button>
+                  <button type="button" class="btn-tab" [class.active]="activeCastTab() === 'tv'" (click)="setCastTab('tv')">TV Shows</button>
+                </div>
+
+                @if (getFilteredCredits().length > 0) {
+                  <div class="credits-grid">
+                    @for (credit of getFilteredCredits(); track credit.id + '-' + (credit.character || credit.job || '')) {
+                      <div class="credit-card" (click)="navigateToDetails(credit.title ? 'movie' : 'tvshow', credit.id); closeCastModal()">
+                        <img [src]="getImageUrl(credit.poster_path, 'poster')" [alt]="credit.title || credit.name" loading="lazy" />
+                        <h4>{{ credit.title || credit.name }}</h4>
+                        <p>{{ (credit.release_date || credit.first_air_date) | date:'yyyy' }}</p>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="no-credits">No {{ activeCastTab() === 'movie' ? 'movies' : 'TV shows' }} found.</p>
+                }
+              </div>
+            }
           }
         </div>
       </div>

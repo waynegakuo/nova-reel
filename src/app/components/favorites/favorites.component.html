@@ -1,32 +1,22 @@
-<!-- Loading indicator -->
 @if (isLoading) {
-  <div class="loading-container">
-    <div class="loading-spinner"></div>
-    <p>Loading...</p>
-  </div>
-}
-
-<!-- Error message -->
-@if (error) {
+  <app-media-grid-skeleton [count]="8" ariaLabel="Loading favorites"></app-media-grid-skeleton>
+} @else if (error) {
   <div class="error-container">
     <p>{{ error }}</p>
   </div>
-}
-
-<!-- Favorites tab content -->
-@if (!isLoading && !error) {
-  @if (favorites.length === 0) {
-    <div class="favorites-placeholder">
-      <p>You haven't added any favorites yet</p>
-    </div>
-  } @else {
-    <app-media-grid
-      [items]="favorites"
-      [type]="'movie'"
-      [showRemoveFromFavorites]="true"
-      emptyMessage="You haven't added any favorites yet"
-      (share)="onShareMedia($event)"
-      (removeFromFavorites)="onRemoveFromFavorites($event)">
-    </app-media-grid>
-  }
+} @else if (favorites.length === 0) {
+  <div class="empty-state">
+    <app-icon name="heart" [size]="36"></app-icon>
+    <h3>No favorites yet</h3>
+    <p>Save movies and TV shows you love to access them here and tailor your For You picks.</p>
+  </div>
+} @else {
+  <app-media-grid
+    [items]="favorites"
+    [type]="'movie'"
+    [showRemoveFromFavorites]="true"
+    emptyMessage="You haven't added any favorites yet"
+    (share)="onShareMedia($event)"
+    (removeFromFavorites)="onRemoveFromFavorites($event)">
+  </app-media-grid>
 }

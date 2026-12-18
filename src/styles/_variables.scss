@@ -1,278 +1,61 @@
-// Global Variables
-$primary-color: #e94560;
-$primary-color-dark: #d03a50; // Pre-calculated darker version
-$secondary-color: #1a1a2e;
-$success-color: #28a745;
-$background-color-light: rgb(253, 253, 253);
-$background-color-dark: #141414;
-$text-color-light: #1a1a2e;
-$text-color-dark: #ffffff;
-$text-secondary-light: #666;
-$text-secondary-dark: #b3b3b3;
-$card-background-light: #ffffff;
-$card-background-dark: #1f1f1f;
-$border-radius-sm: 4px;
-$border-radius-md: 8px;
-$border-radius-lg: 30px;
+// =============================================================================
+// Nova Reel — Minimal Cinema Design System Variables & Mixins
+// Dual-theme (Dark & Light) tokens built around CSS custom properties,
+// borderless cinema artwork, high-contrast monochrome pills, and Nova Reel's
+// signature red (#D61F26 / #C40C0C) derived from nova_reel_logo.svg.
+// Zero gradients, zero glows, zero AI visual tropes.
+// =============================================================================
 
-// Global Mixins
-@mixin flex-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
+// Static SCSS fallback / brand values
+$primary-color: #d61f26;
+$primary-color-dark: #ba181e;
+$secondary-color: #17171a;
+$accent-amber: #eab308;
+$success-color: #22c55e;
+$danger-color: #ef4444;
 
-@mixin grid-layout($min-width: 180px) {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax($min-width, 1fr));
-  gap: 1.5rem;
+// Theme-aware aliases (resolve via CSS custom properties)
+$bg-canvas: var(--bg-canvas);
+$bg-surface: var(--bg-surface);
+$bg-surface-2: var(--bg-surface-2);
+$bg-inset: var(--bg-inset);
+$border-subtle: var(--border-subtle);
+$border-strong: var(--border-strong);
+$text-primary: var(--text-primary);
+$text-secondary: var(--text-secondary);
+$text-muted: var(--text-muted);
 
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(auto-fill, minmax(calc($min-width - 30px), 1fr));
-  }
+// Legacy raw-hex SCSS aliases kept for backward compatibility with Sass color functions
+// (All redesigned components consume CSS custom properties --bg-*, --text-*, etc. for dark/light mode)
+$background-color-light: #0f0f10;
+$background-color-dark: #0f0f10;
+$text-color-light: #f5f5f7;
+$text-color-dark: #f5f5f7;
+$text-secondary-light: #9a9aa3;
+$text-secondary-dark: #9a9aa3;
+$card-background-light: #17171a;
+$card-background-dark: #17171a;
 
-  @media (max-width: 480px) {
-    grid-template-columns: repeat(auto-fill, minmax(calc($min-width - 60px), 1fr));
-  }
-}
+// Typography
+$font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+$font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-@mixin card-base($bg-color: $card-background-light, $radius: $border-radius-sm) {
-  background-color: $bg-color;
-  border-radius: $radius;
-  overflow: hidden;
-  transition: transform 0.3s;
+// Radii
+$border-radius-sm: 6px;
+$border-radius-md: 10px;
+$border-radius-lg: 14px;
+$border-radius-xl: 18px;
+$border-radius-pill: 9999px;
 
-  &:hover {
-    transform: translateY(-5px);
-  }
+// Layout
+$container-max-width: 1320px;
+$navbar-height: 68px;
 
-  img {
-    width: 100%;
-    aspect-ratio: 2/3;
-    object-fit: cover;
-  }
+// Transitions
+$transition-fast: 150ms ease;
+$transition-base: 220ms ease;
 
-  div {
-    padding: 1rem;
-
-    h3 {
-      margin: 0 0 0.5rem 0;
-      font-size: 1rem;
-    }
-
-    p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: $text-secondary-light;
-    }
-  }
-}
-
-// Media specific mixins
-@mixin media-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2rem;
-
-  .poster {
-    flex: 0 0 300px;
-
-    img {
-      width: 100%;
-      border-radius: $border-radius-sm;
-      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
-    }
-  }
-
-  .media-info {
-    flex: 1;
-    min-width: 300px;
-
-    h1 {
-      margin: 0 0 0.5rem;
-      font-size: 2.5rem;
-
-      .year {
-        font-weight: normal;
-        opacity: 0.8;
-      }
-    }
-
-    .tagline {
-      font-style: italic;
-      color: $text-secondary-dark;
-      margin-bottom: 1.5rem;
-    }
-
-    .meta-info {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1rem;
-
-      .rating .star {
-        color: gold;
-      }
-    }
-
-    .genres {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1.5rem;
-
-      .genre-tag {
-        background-color: rgba(255, 255, 255, 0.1);
-        padding: 0.3rem 0.8rem;
-        border-radius: 20px;
-        font-size: 0.9rem;
-      }
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-  }
-
-  @include responsive-tablet {
-    .poster {
-      flex: 0 0 200px;
-    }
-
-    .media-info h1 {
-      font-size: 2rem;
-    }
-  }
-
-  @include responsive-mobile {
-    flex-direction: column;
-
-    .poster {
-      flex: 0 0 auto;
-      max-width: 200px;
-      margin: 0 auto;
-    }
-
-    .media-info {
-      text-align: center;
-
-      h1 {
-        font-size: 1.8rem;
-      }
-
-      .meta-info, .genres, .actions {
-        justify-content: center;
-      }
-    }
-  }
-}
-
-@mixin section-heading {
-  margin: 3rem 0;
-
-  h2 {
-    font-size: 1.8rem;
-    margin-bottom: 1.5rem;
-    position: relative;
-
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: -10px;
-      left: 0;
-      width: 50px;
-      height: 4px;
-      background-color: $primary-color;
-    }
-  }
-
-  @include responsive-mobile {
-    h2 {
-      font-size: 1.5rem;
-
-      &::after {
-        left: 50%;
-        transform: translateX(-50%);
-      }
-    }
-  }
-}
-
-@mixin media-grids {
-  // Grid layouts for various sections
-  .cast-grid, .crew-grid, .videos-grid, .similar-grid,
-  .recommendations-grid, .seasons-grid, .creators-grid {
-    @include grid-layout;
-  }
-
-  // Card styles
-  .cast-card, .crew-card, .similar-card,
-  .recommendation-card, .season-card, .creator-card {
-    @include card-base($card-background-dark, $border-radius-sm);
-
-    div p {
-      color: $text-secondary-dark;
-    }
-  }
-
-  .crew-card {
-    padding: 0 2rem;
-  }
-
-  // Video card specific styles
-  .video-card {
-    @include card-base($card-background-dark, $border-radius-sm);
-    cursor: pointer;
-
-    .video-thumbnail {
-      position: relative;
-
-      img {
-        aspect-ratio: 16/9;
-      }
-
-      .play-icon {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        color: white;
-        opacity: 0.8;
-        transition: opacity 0.3s;
-      }
-
-      &:hover .play-icon {
-        opacity: 1;
-      }
-    }
-  }
-
-  // Additional info section
-  .info-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 1.5rem;
-    padding-bottom: 2rem;
-
-    .info-item {
-      h3 {
-        margin: 0 0 0.5rem;
-        font-size: 1.1rem;
-        color: $text-secondary-dark;
-      }
-
-      p {
-        margin: 0;
-        font-size: 1rem;
-      }
-    }
-  }
-}
-
-// Media Queries
+// Responsive Breakpoints
 @mixin responsive-mobile {
   @media (max-width: 480px) {
     @content;
@@ -285,234 +68,61 @@ $border-radius-lg: 30px;
   }
 }
 
-@mixin watch-providers {
-  margin-top: 2rem;
+@mixin responsive-desktop-sm {
+  @media (max-width: 1024px) {
+    @content;
+  }
+}
 
-  .section-header-with-action {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
-    flex-wrap: nowrap;
+// Utility Mixins
+@mixin flex-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin section-heading {
+  margin: 2rem 0 1rem;
+
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 1rem;
+  }
+}
+
+@mixin grid-layout($min-width: 175px) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax($min-width, 1fr));
+  gap: 1.25rem;
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 1rem;
-
-    @media (max-width: 480px) {
-      gap: 0.5rem;
-      padding-right: 0.5rem;
-    }
-
-    &.collapsible-header {
-      cursor: pointer;
-      background-color: rgba($card-background-dark, 0.3);
-      padding: 0.75rem 1.25rem;
-      border-radius: $border-radius-md;
-      border: 1px solid rgba($primary-color, 0.1);
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-      align-items: center;
-
-      @media (max-width: 480px) {
-        padding: 0.6rem 0.75rem;
-      }
-
-      &:hover {
-        background-color: rgba($card-background-dark, 0.5);
-        border-color: rgba($primary-color, 0.3);
-        transform: translateY(-1px);
-        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
-      }
-
-      &.expanded {
-        border-bottom-left-radius: 0;
-        border-bottom-right-radius: 0;
-        margin-bottom: 0;
-        background-color: rgba($card-background-dark, 0.5);
-      }
-
-      .header-left {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
-        flex: 1;
-
-        @media (min-width: 481px) {
-          flex-direction: row;
-          align-items: center;
-          gap: 1.5rem;
-        }
-
-        h2 {
-          margin: 0;
-          font-size: 1.5rem;
-
-          &::after {
-            display: none; // Remove the default underline for this specific section header
-          }
-
-          @media (max-width: 480px) {
-            font-size: 1.2rem;
-          }
-        }
-      }
-
-      .header-right {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-
-        .chevron-icon {
-          color: $primary-color;
-          transition: transform 0.3s ease;
-          display: block;
-        }
-      }
-    }
-
-    .country-selector {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-
-      @media (max-width: 480px) {
-        gap: 0.4rem;
-        width: 100%;
-      }
-
-      label {
-        font-size: 0.9rem;
-        color: $text-secondary-dark;
-        font-weight: 600;
-
-        @media (max-width: 480px) {
-          font-size: 0.8rem;
-          flex-shrink: 0;
-        }
-      }
-
-      select {
-        background-color: $card-background-dark;
-        color: white;
-        border: 1px solid $primary-color;
-        border-radius: $border-radius-sm;
-        padding: 0.5rem 1rem;
-        font-family: inherit;
-        font-size: 0.9rem;
-        cursor: pointer;
-        outline: none;
-        min-width: 150px;
-
-        @media (max-width: 480px) {
-          padding: 0.3rem 0.5rem;
-          font-size: 0.85rem;
-          min-width: 0;
-          flex: 1;
-          max-width: none;
-        }
-
-        &:focus {
-          box-shadow: 0 0 0 2px rgba($primary-color, 0.3);
-        }
-
-        option {
-          background-color: $card-background-dark;
-          color: white;
-        }
-      }
-    }
   }
 
-  .providers-container {
-    background-color: rgba($card-background-dark, 0.5);
-    border-radius: $border-radius-md;
-    padding: 1.5rem;
-    border: 1px solid rgba($primary-color, 0.1);
-    overflow: hidden;
-    transition: all 0.3s ease-in-out;
-    max-height: 2000px;
-    opacity: 1;
+  @media (max-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
 
-    &.collapsed {
-      max-height: 0;
-      padding-top: 0;
-      padding-bottom: 0;
-      opacity: 0;
-      border-color: transparent;
-      pointer-events: none;
-      border-top-width: 0;
-    }
+@mixin card-base($bg-color: var(--bg-surface), $radius: var(--radius-md)) {
+  background-color: $bg-color;
+  border-radius: $radius;
+  overflow: hidden;
+  transition: transform $transition-base;
 
-    &:not(.collapsed) {
-      border-top-left-radius: 0;
-      border-top-right-radius: 0;
-      border-top: none;
-    }
+  &:hover {
+    transform: translateY(-3px);
+  }
 
-    .no-providers {
-      color: $text-secondary-dark;
-      font-style: italic;
-      text-align: center;
-    }
-
-    .country-providers {
-      .provider-type-group {
-        margin-bottom: 1.5rem;
-
-        &:last-child {
-          margin-bottom: 0;
-        }
-
-        h3 {
-          font-size: 0.9rem;
-          color: $primary-color;
-          margin-bottom: 0.75rem;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-          border-bottom: 1px solid rgba($primary-color, 0.2);
-          padding-bottom: 0.25rem;
-          display: inline-block;
-        }
-      }
-
-      .providers-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1.5rem;
-
-        .provider-item {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          width: 70px;
-          text-align: center;
-
-          img {
-            width: 50px;
-            height: 50px;
-            border-radius: 10px;
-            margin-bottom: 0.5rem;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
-            transition: all 0.3s ease;
-
-            &:hover {
-              transform: translateY(-5px);
-              box-shadow: 0 5px 15px rgba($primary-color, 0.4);
-            }
-          }
-
-          span {
-            font-size: 0.75rem;
-            color: $text-secondary-dark;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            line-height: 1.2;
-            font-weight: 500;
-          }
-        }
-      }
-    }
+  img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    display: block;
   }
 }

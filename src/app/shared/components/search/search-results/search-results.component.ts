@@ -1,12 +1,13 @@
 import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ReelCameraComponent } from '../../reel-camera/reel-camera.component';
 import { Movie, TvShow } from '../../../../models/media.model';
 import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-search-results',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ReelCameraComponent],
   templateUrl: './search-results.component.html',
   styleUrl: './search-results.component.scss'
 })

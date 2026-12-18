@@ -1,19 +1,69 @@
-<nav class="navbar">
+<header class="navbar" [class.over-hero]="isOverHero()" [class.scrolled]="isScrolled()">
   <div class="navbar-container">
-    <div class="navbar-logo">
-      <a routerLink="/">
-        <img ngSrc="/assets/logo/nova_reel_logo.svg" alt="Nova Reel Logo" height="16" width="16"/>
+    <div class="navbar-left">
+      <a routerLink="/" class="navbar-logo" aria-label="Nova Reel Home">
+        <img [src]="logoSrc()" alt="Nova Reel — One-Stop Movie Hub" width="142" height="44" />
       </a>
+
+      <nav class="navbar-links" aria-label="Primary">
+        @for (item of navItems; track item.label) {
+          <button
+            type="button"
+            class="nav-item-btn"
+            [class.active]="isNavActive(item)"
+            (click)="navigateTo(item)">
+            {{ item.label }}
+          </button>
+        }
+      </nav>
     </div>
 
+    <div class="navbar-right">
+      <button
+        type="button"
+        class="nav-icon-btn"
+        (click)="toggleTheme()"
+        [attr.aria-label]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+        [title]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'">
+        <app-icon [name]="themeService.isDark() ? 'sun' : 'moon'" [size]="18"></app-icon>
+      </button>
 
-    <!-- User Authentication Component -->
-    <div class="navbar-auth">
-      <app-user-auth></app-user-auth>
-      <a href="https://www.buymeacoffee.com/waynegakuo" target="_blank" rel="noopener" class="bmc-button">
-        <img src="https://cdn.buymeacoffee.com/buttons/bmc-new-btn-logo.svg" alt="Buy me a coffee" />
-        <span>Buy me a coffee</span>
+      <a
+        href="https://www.buymeacoffee.com/waynegakuo"
+        target="_blank"
+        rel="noopener"
+        class="nav-icon-btn"
+        aria-label="Buy me a coffee"
+        title="Buy me a coffee">
+        <app-icon name="coffee" [size]="18"></app-icon>
       </a>
+
+      <app-user-auth [overHero]="isOverHero()"></app-user-auth>
+
+      <button
+        type="button"
+        class="nav-icon-btn mobile-menu-btn"
+        (click)="toggleMobileMenu()"
+        [attr.aria-expanded]="mobileMenuOpen()"
+        aria-label="Toggle navigation menu">
+        <app-icon [name]="mobileMenuOpen() ? 'x' : 'menu'" [size]="20"></app-icon>
+      </button>
     </div>
   </div>
-</nav>
+
+  @if (mobileMenuOpen()) {
+    <div class="mobile-drawer">
+      <nav class="mobile-nav-list" aria-label="Mobile Navigation">
+        @for (item of navItems; track item.label) {
+          <button
+            type="button"
+            class="mobile-nav-btn"
+            [class.active]="isNavActive(item)"
+            (click)="navigateTo(item)">
+            {{ item.label }}
+          </button>
+        }
+      </nav>
+    </div>
+  }
+</header>

@@ -1,26 +1,26 @@
-import { Component, Input, Output, EventEmitter, signal, inject } from '@angular/core';
-
+import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Analytics, logEvent } from '@angular/fire/analytics';
 import { MediaCardComponent } from '../../shared/components/media-card/media-card.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { TruncatedTextComponent } from '../../shared/components/truncated-text/truncated-text.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
 import { AiRecommendation } from '../../models/ai-recommendations.model';
 import { RecommendationHistoryEntry } from '../../models/recommendation-history.model';
 import { RecommendationHistoryService } from '../../services/recommendation-history/recommendation-history.service';
 import { MediaService } from '../../services/media/media.service';
 import { MovieDetails, TvShowDetails } from '../../models/media-details.model';
-import { Analytics, logEvent } from '@angular/fire/analytics';
 
 @Component({
   selector: 'app-smart-recommendations',
-  imports: [
-    MediaCardComponent,
-    TruncatedTextComponent
-],
+  standalone: true,
+  imports: [MediaCardComponent, MediaGridSkeletonComponent, TruncatedTextComponent, IconComponent, ReelCameraComponent],
   templateUrl: './smart-recommendations.component.html',
   styleUrl: './smart-recommendations.component.scss'
 })
 export class SmartRecommendationsComponent {
-  private mediaService = inject(MediaService);
-  private analytics = inject(Analytics);
+  private readonly mediaService = inject(MediaService);
+  private readonly analytics = inject(Analytics);
 
   @Input() smartRecommendations: AiRecommendation[] = [];
   @Input() smartRecommendationReasoning: string | null = null;
@@ -42,6 +42,17 @@ export class SmartRecommendationsComponent {
   @Output() loadHistoryEntry = new EventEmitter<RecommendationHistoryEntry>();
   @Output() clearSelectedHistoryEntry = new EventEmitter<void>();
 
+  readonly examplePrompts = [
+    'Mind-bending sci-fi thrillers like Arrival',
+    'Cozy animated adventures for family night',
+    '90s neo-noir detective mysteries',
+    'Smart heist comedies with great twists'
+  ];
+
+  applyExamplePrompt(prompt: string): void {
+    this.naturalLanguageQueryChange.emit(prompt);
+  }
+
   onRefreshRecommendations(): void {
     this.loadAiRecommendations.emit(true);
     if (this.analytics) {
@@ -55,16 +66,13 @@ export class SmartRecommendationsComponent {
   }
 
   onAddToWatchlist(event: any): void {
-    // Call MediaService.addToWatchlist directly
     this.mediaService.addToWatchlist(event.item as MovieDetails | TvShowDetails, event.type as 'movie' | 'tvshow')
       .then(() => {
-        console.log('Successfully added to watchlist');
         logEvent(this.analytics, 'add_to_watchlist', { media_type: event.type, media_id: event.item.id });
       })
       .catch((error) => {
         console.error('Error adding to watchlist:', error);
       });
-    // Keep emitting for backward compatibility
     this.addToWatchlist.emit(event);
   }
 

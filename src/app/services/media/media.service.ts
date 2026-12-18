@@ -1,5 +1,6 @@
-import {EnvironmentInjector, inject, Injectable, runInInjectionContext} from '@angular/core';
-import {Observable, shareReplay, BehaviorSubject, switchMap, from, of, map, throwError, Subject} from 'rxjs';
+import {EnvironmentInjector, inject, Injectable, makeStateKey, PLATFORM_ID, runInInjectionContext, TransferState} from '@angular/core';
+import {isPlatformBrowser, isPlatformServer} from '@angular/common';
+import {Observable, ReplaySubject, shareReplay, BehaviorSubject, switchMap, from, of, map, throwError, Subject} from 'rxjs';
 import {Movie, TvShow} from '../../models/media.model';
 import {MovieDetails, TvShowDetails, Favorite, Watchlist, PersonDetails} from '../../models/media-details.model';
 import {WatchProvidersResponse} from '../../models/watch-providers.model';
@@ -21,24 +22,27 @@ export class MediaService {
   private toastService = inject(ToastService);
   private functions = inject(Functions);
   private environmentInjector = inject(EnvironmentInjector);
+  private transferState = inject(TransferState);
+  private platformId = inject(PLATFORM_ID);
+
+  private readonly CACHE_TTL_MS = 300000; // 5 minutes
 
   constructor() { }
 
-  // Cache storage for movies and TV shows
-  private movieCache: Record<string, Observable<(Movie | TvShow)[]>> = {};
-  private tvShowCache: Record<string, Observable<(Movie | TvShow)[]>> = {};
-  private movieDetailsCache: Record<number, Observable<MovieDetails>> = {};
-  private tvShowDetailsCache: Record<number, Observable<TvShowDetails>> = {};
+  // Stale-while-revalidate cache entries for TMDB lists & details
+  private movieListCache: Record<string, { subject: ReplaySubject<(Movie | TvShow)[]>; hasValue: boolean; currentValue?: (Movie | TvShow)[]; fetchedAt: number; inFlight: boolean }> = {};
+  private tvShowListCache: Record<string, { subject: ReplaySubject<(Movie | TvShow)[]>; hasValue: boolean; currentValue?: (Movie | TvShow)[]; fetchedAt: number; inFlight: boolean }> = {};
+  private movieDetailsSwrCache: Record<string, { subject: ReplaySubject<MovieDetails>; hasValue: boolean; currentValue?: MovieDetails; fetchedAt: number; inFlight: boolean }> = {};
+  private tvShowDetailsSwrCache: Record<string, { subject: ReplaySubject<TvShowDetails>; hasValue: boolean; currentValue?: TvShowDetails; fetchedAt: number; inFlight: boolean }> = {};
+  private watchProvidersSwrCache: Record<string, { subject: ReplaySubject<WatchProvidersResponse>; hasValue: boolean; currentValue?: WatchProvidersResponse; fetchedAt: number; inFlight: boolean }> = {};
+
+  // Cache storage for other endpoints
   private personDetailsCache: Record<number, Observable<PersonDetails>> = {};
   private aiRecommendationsCache: Observable<AiRecommendationResponse> | null = null;
   private searchCache: Record<string, Observable<(Movie | TvShow)[]>> = {};
   private guessMovieCache: Observable<any> | null = null;
 
   // Refresh triggers for cache invalidation
-  private refreshMoviesCache$ = new BehaviorSubject<boolean>(true);
-  private refreshTVShowsCache$ = new BehaviorSubject<boolean>(true);
-  private refreshMovieDetailsCache$ = new BehaviorSubject<boolean>(true);
-  private refreshTVShowDetailsCache$ = new BehaviorSubject<boolean>(true);
   private refreshPersonDetailsCache$ = new BehaviorSubject<boolean>(true);
   private refreshAiRecommendationsCache$ = new BehaviorSubject<boolean>(true);
   private refreshSearchCache$ = new BehaviorSubject<boolean>(true);
@@ -46,8 +50,11 @@ export class MediaService {
 
   // New recommendations notification system
   private newRecommendationsAvailable$ = new Subject<AiRecommendation[]>();
+  private isRefreshingForYou$ = new BehaviorSubject<boolean>(false);
+  private forYouLoadingPhase$ = new BehaviorSubject<'idle' | 'cache' | 'generating'>('idle');
   private pendingNewRecommendations: AiRecommendation[] = [];
   private pendingNewReasoning: string = '';
+  private lastForYouFreshFetchAt: number = 0;
 
   /**
    * Fetches data from TMDB API through Firebase Cloud Function
@@ -80,48 +87,142 @@ export class MediaService {
 
   }
 
+  private hasSameMediaList(a: (Movie | TvShow)[] | undefined, b: (Movie | TvShow)[]): boolean {
+    if (!a || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      const left = a[i];
+      const right = b[i];
+      if (
+        left.id !== right.id ||
+        left.backdrop_path !== right.backdrop_path ||
+        left.poster_path !== right.poster_path ||
+        left.vote_average !== right.vote_average
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
-   * Fetches a list of movies from TMDB API with caching
+   * SSR-aware Stale-While-Revalidate cache helper.
+   * - On server: fetches once, stores `{ data, fetchedAt }` in Angular TransferState, and completes.
+   * - On browser: hydrates synchronously from TransferState (preventing SSR mismatch / skeleton flash)
+   *   and silently revalidates in the background if stale, emitting fresh data only when it changes.
+   */
+  private getWithSwrCache<T>(
+    cacheMap: Record<string, { subject: ReplaySubject<T>; hasValue: boolean; currentValue?: T; fetchedAt: number; inFlight: boolean }>,
+    cacheKey: string,
+    transferKeyName: string,
+    fetcher: () => Promise<T>,
+    forceRefresh: boolean = false,
+    isEqual?: (prev: T | undefined, next: T) => boolean
+  ): Observable<T> {
+    const stateKey = makeStateKey<{ data: T; fetchedAt: number }>(transferKeyName);
+
+    // Server / Prerender path: fetch, serialize into TransferState, and complete cleanly
+    if (isPlatformServer(this.platformId)) {
+      return new Observable<T>(observer => {
+        fetcher()
+          .then((data) => {
+            this.transferState.set(stateKey, { data, fetchedAt: Date.now() });
+            observer.next(data);
+            observer.complete();
+          })
+          .catch((error) => {
+            observer.error(error);
+          });
+      });
+    }
+
+    const triggerFetch = (entry: { subject: ReplaySubject<T>; hasValue: boolean; currentValue?: T; fetchedAt: number; inFlight: boolean }) => {
+      if (entry.inFlight) return;
+      entry.inFlight = true;
+      fetcher()
+        .then((freshData) => {
+          entry.inFlight = false;
+          entry.fetchedAt = Date.now();
+          const changed = !entry.hasValue || !(isEqual ? isEqual(entry.currentValue, freshData) : false);
+          entry.currentValue = freshData;
+          entry.hasValue = true;
+          if (changed) {
+            entry.subject.next(freshData);
+          }
+        })
+        .catch((error) => {
+          entry.inFlight = false;
+          if (!entry.hasValue) {
+            delete cacheMap[cacheKey];
+            entry.subject.error(error);
+          } else {
+            // Keep cached data visible if silent background revalidation fails
+            console.warn(`Background refresh failed for ${cacheKey}:`, error);
+          }
+        });
+    };
+
+    // Hydrate synchronously from SSR TransferState when available
+    if (!cacheMap[cacheKey] && isPlatformBrowser(this.platformId) && this.transferState.hasKey(stateKey)) {
+      const transferred = this.transferState.get(stateKey, null);
+      this.transferState.remove(stateKey);
+      if (transferred && transferred.data !== undefined && transferred.data !== null) {
+        const subject = new ReplaySubject<T>(1);
+        const entry = {
+          subject,
+          hasValue: true,
+          currentValue: transferred.data,
+          fetchedAt: transferred.fetchedAt || 0,
+          inFlight: false
+        };
+        subject.next(transferred.data);
+        cacheMap[cacheKey] = entry;
+
+        // If prerendered data is older than TTL (or forceRefresh requested), silently revalidate in background
+        if (forceRefresh || Date.now() - entry.fetchedAt > this.CACHE_TTL_MS) {
+          triggerFetch(entry);
+        }
+        return entry.subject.asObservable();
+      }
+    }
+
+    let entry = cacheMap[cacheKey];
+    if (!entry) {
+      entry = {
+        subject: new ReplaySubject<T>(1),
+        hasValue: false,
+        fetchedAt: 0,
+        inFlight: false
+      };
+      cacheMap[cacheKey] = entry;
+      triggerFetch(entry);
+    } else if (forceRefresh || (entry.hasValue && Date.now() - entry.fetchedAt > this.CACHE_TTL_MS)) {
+      // Stale-while-revalidate: subscriber receives cached value immediately, fresh data swaps in seamlessly
+      triggerFetch(entry);
+    }
+
+    return entry.subject.asObservable();
+  }
+
+  /**
+   * Fetches a list of movies from TMDB API with SSR TransferState and stale-while-revalidate caching
    * @param list - The type of movie list to fetch (e.g. 'now_playing', 'popular', 'upcoming', 'top_rated')
    * @param forceRefresh - Whether to force a refresh of the cache
    * @param page - The page number to fetch (default: 1)
    * @returns An Observable containing an array of Movie or TvShow objects
    */
   getMovies(list: string, forceRefresh: boolean = false, page: number = 1): Observable<(Movie | TvShow)[]> {
-    // Force refresh if requested
-    if (forceRefresh) {
-      this.refreshMoviesCache(list, page);
-    }
-
-    // Create cache key that includes both list and page
     const cacheKey = `${list}_page${page}`;
-
-    // Create the cache if it doesn't exist for this list and page
-    if (!this.movieCache[cacheKey]) {
-      this.movieCache[cacheKey] = this.refreshMoviesCache$.pipe(
-        // Only proceed when refresh is triggered
-        switchMap(() => {
-          // Use the Firebase Function to get the data
-          return new Observable<(Movie | TvShow)[]>(observer => {
-            this.getTmdbData('movie', list, page)
-              .then((response: any) => {
-                observer.next(response.results);
-                observer.complete();
-              })
-              .catch(error => {
-                console.error('Error fetching movies:', error);
-                observer.error(error);
-              });
-          }).pipe(
-            // Cache the result for 5 minutes (300000ms) and share it with all subscribers
-            // Buffer size of 1 means we only keep the latest value
-            shareReplay({ bufferSize: 1, refCount: false, windowTime: 300000 })
-          );
-        })
-      );
-    }
-
-    return this.movieCache[cacheKey];
+    return this.getWithSwrCache<(Movie | TvShow)[]>(
+      this.movieListCache,
+      cacheKey,
+      `tmdb_movie_${cacheKey}`,
+      async () => {
+        const response: any = await this.getTmdbData('movie', list, page);
+        return (response?.results ?? []) as (Movie | TvShow)[];
+      },
+      forceRefresh,
+      (prev, next) => this.hasSameMediaList(prev, next)
+    );
   }
 
   /**
@@ -130,69 +231,40 @@ export class MediaService {
    * @param page - The page number to refresh (optional)
    */
   refreshMoviesCache(list?: string, page?: number): void {
-    // If a specific list and page are provided, clear only that cache
     if (list && page) {
-      const cacheKey = `${list}_page${page}`;
-      delete this.movieCache[cacheKey];
+      delete this.movieListCache[`${list}_page${page}`];
     } else if (list) {
-      // If only list is provided, clear all pages for that list
-      Object.keys(this.movieCache).forEach(key => {
+      Object.keys(this.movieListCache).forEach(key => {
         if (key.startsWith(`${list}_page`)) {
-          delete this.movieCache[key];
+          delete this.movieListCache[key];
         }
       });
     } else {
-      // Otherwise clear all movie caches
-      this.movieCache = {};
+      this.movieListCache = {};
     }
-
-    // Trigger a refresh
-    this.refreshMoviesCache$.next(true);
   }
 
 
   /**
-   * Fetches a list of TV shows from TMDB API with caching
+   * Fetches a list of TV shows from TMDB API with SSR TransferState and stale-while-revalidate caching
    * @param list - The type of TV show list to fetch (e.g. 'airing_today', 'popular', 'top_rated', 'on_the_air')
    * @param forceRefresh - Whether to force a refresh of the cache
    * @param page - The page number to fetch (default: 1)
    * @returns An Observable containing an array of Movie or TvShow objects
    */
   getTVShows(list: string, forceRefresh: boolean = false, page: number = 1): Observable<(Movie | TvShow)[]> {
-    // Force refresh if requested
-    if (forceRefresh) {
-      this.refreshTVShowsCache(list, page);
-    }
-
-    // Create cache key that includes both list and page
     const cacheKey = `${list}_page${page}`;
-
-    // Create the cache if it doesn't exist for this list and page
-    if (!this.tvShowCache[cacheKey]) {
-      this.tvShowCache[cacheKey] = this.refreshTVShowsCache$.pipe(
-        // Only proceed when refresh is triggered
-        switchMap(() => {
-          // Use the Firebase Function to get the data
-          return new Observable<(Movie | TvShow)[]>(observer => {
-            this.getTmdbData('tv', list, page)
-              .then((response: any) => {
-                observer.next(response.results);
-                observer.complete();
-              })
-              .catch(error => {
-                console.error('Error fetching TV shows:', error);
-                observer.error(error);
-              });
-          }).pipe(
-            // Cache the result for 5 minutes (300000ms) and share it with all subscribers
-            // Buffer size of 1 means we only keep the latest value
-            shareReplay({ bufferSize: 1, refCount: false, windowTime: 300000 })
-          );
-        })
-      );
-    }
-
-    return this.tvShowCache[cacheKey];
+    return this.getWithSwrCache<(Movie | TvShow)[]>(
+      this.tvShowListCache,
+      cacheKey,
+      `tmdb_tv_${cacheKey}`,
+      async () => {
+        const response: any = await this.getTmdbData('tv', list, page);
+        return (response?.results ?? []) as (Movie | TvShow)[];
+      },
+      forceRefresh,
+      (prev, next) => this.hasSameMediaList(prev, next)
+    );
   }
 
   /**
@@ -201,24 +273,17 @@ export class MediaService {
    * @param page - The page number to refresh (optional)
    */
   refreshTVShowsCache(list?: string, page?: number): void {
-    // If a specific list and page are provided, clear only that cache
     if (list && page) {
-      const cacheKey = `${list}_page${page}`;
-      delete this.tvShowCache[cacheKey];
+      delete this.tvShowListCache[`${list}_page${page}`];
     } else if (list) {
-      // If only list is provided, clear all pages for that list
-      Object.keys(this.tvShowCache).forEach(key => {
+      Object.keys(this.tvShowListCache).forEach(key => {
         if (key.startsWith(`${list}_page`)) {
-          delete this.tvShowCache[key];
+          delete this.tvShowListCache[key];
         }
       });
     } else {
-      // Otherwise clear all TV show caches
-      this.tvShowCache = {};
+      this.tvShowListCache = {};
     }
-
-    // Trigger a refresh
-    this.refreshTVShowsCache$.next(true);
   }
 
   /**
@@ -228,37 +293,18 @@ export class MediaService {
    * @returns An Observable containing the MovieDetails object
    */
   getMovieDetails(movieId: number, forceRefresh: boolean = false): Observable<MovieDetails> {
-    // Force refresh if requested
-    if (forceRefresh) {
-      this.refreshMovieDetailsCache(movieId);
-    }
-
-    // Create the cache if it doesn't exist for this movie
-    if (!this.movieDetailsCache[movieId]) {
-      this.movieDetailsCache[movieId] = this.refreshMovieDetailsCache$.pipe(
-        // Only proceed when refresh is triggered
-        switchMap(() => {
-          // Use the Firebase Function to get the data
-          return new Observable<MovieDetails>(observer => {
-            this.getTmdbData('movie', undefined, undefined, 'append_to_response=credits,videos,similar,recommendations', movieId)
-              .then((response: any) => {
-                observer.next(response as MovieDetails);
-                observer.complete();
-              })
-              .catch(error => {
-                console.error(`Error fetching movie details for ID ${movieId}:`, error);
-                observer.error(error);
-              });
-          }).pipe(
-            // Cache the result for 5 minutes (300000ms) and share it with all subscribers
-            // Buffer size of 1 means we only keep the latest value
-            shareReplay({ bufferSize: 1, refCount: false, windowTime: 300000 })
-          );
-        })
-      );
-    }
-
-    return this.movieDetailsCache[movieId];
+    const cacheKey = `${movieId}`;
+    return this.getWithSwrCache<MovieDetails>(
+      this.movieDetailsSwrCache,
+      cacheKey,
+      `tmdb_movie_details_${movieId}`,
+      async () => {
+        const response = await this.getTmdbData('movie', undefined, undefined, 'append_to_response=credits,videos,similar,recommendations', movieId);
+        return response as MovieDetails;
+      },
+      forceRefresh,
+      (prev, next) => !!prev && prev.id === next.id && prev.vote_count === next.vote_count
+    );
   }
 
   /**
@@ -267,15 +313,10 @@ export class MediaService {
    */
   refreshMovieDetailsCache(movieId?: number): void {
     if (movieId) {
-      // If a specific movie ID is provided, clear only that cache
-      delete this.movieDetailsCache[movieId];
+      delete this.movieDetailsSwrCache[`${movieId}`];
     } else {
-      // Otherwise clear all movie details caches
-      this.movieDetailsCache = {};
+      this.movieDetailsSwrCache = {};
     }
-
-    // Trigger a refresh
-    this.refreshMovieDetailsCache$.next(true);
   }
 
   /**
@@ -285,37 +326,18 @@ export class MediaService {
    * @returns An Observable containing the TvShowDetails object
    */
   getTVShowDetails(tvShowId: number, forceRefresh: boolean = false): Observable<TvShowDetails> {
-    // Force refresh if requested
-    if (forceRefresh) {
-      this.refreshTVShowDetailsCache(tvShowId);
-    }
-
-    // Create the cache if it doesn't exist for this TV show
-    if (!this.tvShowDetailsCache[tvShowId]) {
-      this.tvShowDetailsCache[tvShowId] = this.refreshTVShowDetailsCache$.pipe(
-        // Only proceed when refresh is triggered
-        switchMap(() => {
-          // Use the Firebase Function to get the data
-          return new Observable<TvShowDetails>(observer => {
-            this.getTmdbData('tv', undefined, undefined, 'append_to_response=credits,videos,similar,recommendations', tvShowId)
-              .then((response: any) => {
-                observer.next(response as TvShowDetails);
-                observer.complete();
-              })
-              .catch(error => {
-                console.error(`Error fetching TV show details for ID ${tvShowId}:`, error);
-                observer.error(error);
-              });
-          }).pipe(
-            // Cache the result for 5 minutes (300000ms) and share it with all subscribers
-            // Buffer size of 1 means we only keep the latest value
-            shareReplay({ bufferSize: 1, refCount: false, windowTime: 300000 })
-          );
-        })
-      );
-    }
-
-    return this.tvShowDetailsCache[tvShowId];
+    const cacheKey = `${tvShowId}`;
+    return this.getWithSwrCache<TvShowDetails>(
+      this.tvShowDetailsSwrCache,
+      cacheKey,
+      `tmdb_tv_details_${tvShowId}`,
+      async () => {
+        const response = await this.getTmdbData('tv', undefined, undefined, 'append_to_response=credits,videos,similar,recommendations', tvShowId);
+        return response as TvShowDetails;
+      },
+      forceRefresh,
+      (prev, next) => !!prev && prev.id === next.id && prev.vote_count === next.vote_count
+    );
   }
 
   /**
@@ -324,15 +346,10 @@ export class MediaService {
    */
   refreshTVShowDetailsCache(tvShowId?: number): void {
     if (tvShowId) {
-      // If a specific TV show ID is provided, clear only that cache
-      delete this.tvShowDetailsCache[tvShowId];
+      delete this.tvShowDetailsSwrCache[`${tvShowId}`];
     } else {
-      // Otherwise clear all TV show details caches
-      this.tvShowDetailsCache = {};
+      this.tvShowDetailsSwrCache = {};
     }
-
-    // Trigger a refresh
-    this.refreshTVShowDetailsCache$.next(true);
   }
 
   /**
@@ -388,7 +405,13 @@ export class MediaService {
    * @returns An Observable containing the watch providers data
    */
   getWatchProviders(mediaId: number, mediaType: 'movie' | 'tv'): Observable<WatchProvidersResponse> {
-    return from(this.getTmdbData(`${mediaType}/${mediaId}/watch/providers`) as Promise<WatchProvidersResponse>);
+    const cacheKey = `${mediaType}_${mediaId}`;
+    return this.getWithSwrCache<WatchProvidersResponse>(
+      this.watchProvidersSwrCache,
+      cacheKey,
+      `tmdb_watch_providers_${cacheKey}`,
+      async () => (await this.getTmdbData(`${mediaType}/${mediaId}/watch/providers`)) as WatchProvidersResponse
+    );
   }
 
   /**
@@ -837,24 +860,26 @@ export class MediaService {
         // Only proceed when refresh is triggered
         switchMap(() => {
           return new Observable<AiRecommendationResponse>(observer => {
+            // Stage 1: checking Firestore cache (silent ghost skeletons)
+            this.forYouLoadingPhase$.next(forceRefresh ? 'generating' : 'cache');
+
             // First, try to get cached recommendations from Firestore
             this.getForYouRecommendationsFromFirestore(userId)
               .then((cachedRecommendations) => {
                 if (cachedRecommendations && !forceRefresh) {
-                  // Return cached data from Firestore
+                  // Cache HIT: return cached data immediately; ForYouComponent schedules the 1s background refresh
                   console.log('Using cached For You recommendations from Firestore');
+                  this.forYouLoadingPhase$.next('idle');
                   observer.next(cachedRecommendations);
                   observer.complete();
-
-                  // Start background fetching for new recommendations
-                  setTimeout(() => {
-                    this.fetchBackgroundRecommendations(userId, cachedRecommendations.recommendations, count);
-                  }, 100); // Small delay to ensure cached data is displayed first
                 } else {
-                  // No cached data or forced refresh - fetch from AI
+                  // Stage 2 (Cache MISS or forced refresh): smoothly transition to AI generating state
                   console.log('Fetching fresh For You recommendations from AI');
+                  this.forYouLoadingPhase$.next('generating');
                   this.getAiRecommendationsData(count)
                     .then((response) => {
+                      this.lastForYouFreshFetchAt = Date.now();
+                      this.forYouLoadingPhase$.next('idle');
                       // Save the new recommendations to Firestore for future use
                       this.saveForYouRecommendationsToFirestore(userId, response);
                       observer.next(response);
@@ -862,21 +887,26 @@ export class MediaService {
                     })
                     .catch(error => {
                       console.error('Error fetching AI recommendations:', error);
+                      this.forYouLoadingPhase$.next('idle');
                       observer.error(error);
                     });
                 }
               })
               .catch(error => {
                 console.error('Error checking Firestore cache, falling back to AI:', error);
+                this.forYouLoadingPhase$.next('generating');
                 // If Firestore fails, fall back to AI call
                 this.getAiRecommendationsData(count)
                   .then((response) => {
+                    this.lastForYouFreshFetchAt = Date.now();
+                    this.forYouLoadingPhase$.next('idle');
                     this.saveForYouRecommendationsToFirestore(userId, response);
                     observer.next(response);
                     observer.complete();
                   })
                   .catch(aiError => {
                     console.error('Error fetching AI recommendations:', aiError);
+                    this.forYouLoadingPhase$.next('idle');
                     observer.error(aiError);
                   });
               });
@@ -907,6 +937,42 @@ export class MediaService {
    */
   get newRecommendationsAvailable(): Observable<AiRecommendation[]> {
     return this.newRecommendationsAvailable$.asObservable();
+  }
+
+  /**
+   * Observable indicating the current For You initial loading phase:
+   * - 'cache': checking Firestore for existing cached picks (silent ghost skeletons)
+   * - 'generating': cache miss, generating fresh picks via Gemini AI
+   * - 'idle': not in initial loading
+   */
+  get forYouLoadingPhase(): Observable<'idle' | 'cache' | 'generating'> {
+    return this.forYouLoadingPhase$.asObservable();
+  }
+
+  /**
+   * Observable indicating whether For You recommendations are currently refreshing in the background
+   */
+  get isRefreshingForYou(): Observable<boolean> {
+    return this.isRefreshingForYou$.asObservable();
+  }
+
+  /**
+   * Returns true if a fresh For You AI generation just completed moments ago
+   * (prevents immediately re-fetching right after a cold-load generation).
+   */
+  wasForYouJustFetched(): boolean {
+    return Date.now() - this.lastForYouFreshFetchAt < 10000;
+  }
+
+  /**
+   * Refreshes For You recommendations in the background while keeping cached picks visible on screen
+   */
+  refreshForYouInBackground(currentRecommendations: AiRecommendation[], count: number = 5): void {
+    const userId = this.authService.getUserId();
+    if (!userId || this.isRefreshingForYou$.value) {
+      return;
+    }
+    this.fetchBackgroundRecommendations(userId, currentRecommendations, count, true);
   }
 
   /**
@@ -969,9 +1035,19 @@ export class MediaService {
    * @param userId - User ID
    * @param currentRecommendations - Current recommendations displayed in UI
    * @param count - Number of recommendations to fetch
+   * @param notifyIfUnchanged - Show toast feedback when user manually triggers refresh and picks are unchanged
    */
-  private fetchBackgroundRecommendations(userId: string, currentRecommendations: AiRecommendation[], count: number = 5): void {
-    console.log('Fetching background recommendations for new updates...');
+  private fetchBackgroundRecommendations(
+    userId: string,
+    currentRecommendations: AiRecommendation[],
+    count: number = 5,
+    notifyIfUnchanged: boolean = false
+  ): void {
+    if (this.isRefreshingForYou$.value) {
+      return;
+    }
+
+    this.isRefreshingForYou$.next(true);
 
     this.getAiRecommendationsData(count)
       .then((response) => {
@@ -979,7 +1055,6 @@ export class MediaService {
         const uniqueRecommendations = this.findUniqueRecommendations(currentRecommendations, response.recommendations);
 
         if (uniqueRecommendations.length > 0) {
-          console.log(`Found ${uniqueRecommendations.length} new unique recommendations`);
           // Store pending recommendations and reasoning
           this.pendingNewRecommendations = response.recommendations;
           this.pendingNewReasoning = response.reasoning || '';
@@ -987,13 +1062,24 @@ export class MediaService {
           this.newRecommendationsAvailable$.next(uniqueRecommendations);
           // Update Firestore cache with latest recommendations
           this.saveForYouRecommendationsToFirestore(userId, response);
-        } else {
-          console.log('No new unique recommendations found');
+          this.aiRecommendationsCache = null;
+
+          if (notifyIfUnchanged) {
+            const count = uniqueRecommendations.length;
+            this.toastService.info(`${count} new ${count === 1 ? 'pick' : 'picks'} available in For You.`);
+          }
+        } else if (notifyIfUnchanged) {
+          this.toastService.info('Your For You picks are up to date.');
         }
       })
       .catch(error => {
         console.error('Error fetching background recommendations:', error);
-        // Silently fail for background operations
+        if (notifyIfUnchanged) {
+          this.toastService.error('Could not refresh recommendations right now.');
+        }
+      })
+      .finally(() => {
+        this.isRefreshingForYou$.next(false);
       });
   }
 

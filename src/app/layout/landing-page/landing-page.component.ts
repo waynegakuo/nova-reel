@@ -1,14 +1,17 @@
-import {Component, inject, OnDestroy, OnInit, signal} from '@angular/core';
+import { Component, ElementRef, HostListener, PLATFORM_ID, afterNextRender, computed, effect, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { Movie, TvShow } from '../../models/media.model';
-import {MediaService} from '../../services/media/media.service';
-import {Subject, takeUntil} from 'rxjs';
-import {MovieDetails, TvShowDetails, Favorite} from '../../models/media-details.model';
-import {AiRecommendation} from '../../models/ai-recommendations.model';
-import {Router} from '@angular/router';
+import { MediaService } from '../../services/media/media.service';
+import { AuthService } from '../../services/auth/auth.service';
+import { ToastService } from '../../services/toast/toast.service';
+import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
+import { MovieDetails, TvShowDetails, Favorite, Video } from '../../models/media-details.model';
+import { AiRecommendation } from '../../models/ai-recommendations.model';
 import { SearchBarComponent } from '../../shared/components/search/search-bar/search-bar.component';
 import { SearchResultsComponent } from '../../shared/components/search/search-results/search-results.component';
-import { LoadingMessagesService } from '../../services/loading-messages/loading-messages.service';
 import { RecommendationHistoryService } from '../../services/recommendation-history/recommendation-history.service';
 import { RecommendationHistoryEntry } from '../../models/recommendation-history.model';
 import { TabNavigationComponent, TabItem } from '../../shared/components/tab-navigation/tab-navigation.component';
@@ -18,13 +21,19 @@ import { FavoritesComponent } from '../../components/favorites/favorites.compone
 import { ForYouComponent } from '../../components/for-you/for-you.component';
 import { SmartRecommendationsComponent } from '../../components/smart-recommendations/smart-recommendations.component';
 import { GuessTheMovieComponent } from '../../components/guess-the-movie/guess-the-movie.component';
-import {Analytics, logEvent} from '@angular/fire/analytics';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ReelCameraComponent } from '../../shared/components/reel-camera/reel-camera.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
+import { Analytics, logEvent } from '@angular/fire/analytics';
 import { SeoService } from '../../services/seo/seo.service';
 import { environment } from '../../../environments/environment';
+
+type HeroMediaItem = Movie | TvShow | ((MovieDetails | TvShowDetails) & Favorite);
 
 @Component({
   selector: 'app-landing-page',
   imports: [
+    DatePipe,
     SearchBarComponent,
     SearchResultsComponent,
     TabNavigationComponent,
@@ -32,8 +41,11 @@ import { environment } from '../../../environments/environment';
     FavoritesComponent,
     ForYouComponent,
     SmartRecommendationsComponent,
-    GuessTheMovieComponent
-],
+    GuessTheMovieComponent,
+    IconComponent,
+    ReelCameraComponent,
+    MediaGridSkeletonComponent
+  ],
   templateUrl: './landing-page.component.html',
   standalone: true,
   styleUrl: './landing-page.component.scss'
@@ -58,8 +70,23 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   activeTab = signal<string>('Movies');
   activeMovieCategory = signal<string>('popular');
   activeTVShowCategory = signal<string>('popular');
-  isLoading = signal<boolean>(true);
+
+  // Per-tab loading states (prevents background tab fetches from hiding active cached content)
+  isLoadingMovies = signal<boolean>(false);
+  isRefreshingMovies = signal<boolean>(false);
+  isLoadingTVShows = signal<boolean>(false);
+  isRefreshingTVShows = signal<boolean>(false);
+  isLoadingFavorites = signal<boolean>(false);
+  isLoadingForYou = signal<boolean>(false);
+  isLoadingSmartRecs = signal<boolean>(false);
   error = signal<string | null>(null);
+
+  readonly isDiscoverLoading = computed(() =>
+    this.activeTab() === 'TV Shows' ? this.isLoadingTVShows() : this.isLoadingMovies()
+  );
+  readonly isDiscoverRefreshing = computed(() =>
+    this.activeTab() === 'TV Shows' ? this.isRefreshingTVShows() : this.isRefreshingMovies()
+  );
 
   // Recommendation history signals
   recommendationHistory = signal<RecommendationHistoryEntry[]>([]);
@@ -90,16 +117,399 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   fireAnalytics = inject(Analytics);
   private seoService = inject(SeoService);
 
-  // Tab configuration for new TabNavigationComponent
+  // Discover tabs shown in the local catalog bar (AI tabs live in the top navbar)
+  get discoverTabsConfig(): TabItem[] {
+    return [
+      { label: 'Movies', value: 'Movies' },
+      { label: 'TV Shows', value: 'TV Shows' },
+      { label: 'Favorites', value: 'Favorites' }
+    ];
+  }
+
   get tabsConfig(): TabItem[] {
     return [
       { label: 'Movies', value: 'Movies' },
       { label: 'TV Shows', value: 'TV Shows' },
       { label: 'Favorites', value: 'Favorites' },
-      { label: 'For You', value: 'For You', icon: 'auto_awesome' },
-      { label: 'Smart Recommendations', value: 'Smart Recommendations', icon: 'psychology' },
-      { label: 'Guess the Movie', value: 'Guess the Movie', icon: 'movie_filter' }
+      { label: 'For You', value: 'For You' },
+      { label: 'Smart Recs', value: 'Smart Recommendations' },
+      { label: 'Guess Movie', value: 'Guess the Movie' }
     ];
+  }
+
+  readonly isDiscoverTab = computed(() => {
+    const tab = this.activeTab();
+    return tab === 'Movies' || tab === 'TV Shows' || tab === 'Favorites';
+  });
+
+  readonly featuredIndex = signal<number>(0);
+
+  readonly featuredPool = computed<HeroMediaItem[]>(() => {
+    const tab = this.activeTab();
+    let source: HeroMediaItem[];
+    if (tab === 'Favorites') {
+      const favs = this.favorites();
+      source = favs.length > 0 ? favs : this.movies();
+    } else {
+      source = tab === 'TV Shows' ? this.tvShows() : this.movies();
+    }
+    if (!source.length) return [];
+    const withBackdrop = source.filter(item => !!item.backdrop_path);
+    return (withBackdrop.length ? withBackdrop : source).slice(0, 5);
+  });
+
+  readonly activeFeaturedIndex = computed(() => {
+    const len = this.featuredPool().length;
+    if (!len) return 0;
+    return ((this.featuredIndex() % len) + len) % len;
+  });
+
+  readonly featuredItem = computed<HeroMediaItem | null>(() => {
+    const pool = this.featuredPool();
+    if (!pool.length) return null;
+    return pool[this.activeFeaturedIndex()] ?? pool[0];
+  });
+
+  readonly featuredType = computed<'movie' | 'tv'>(() => {
+    const tab = this.activeTab();
+    if (tab === 'Favorites') {
+      const item = this.featuredItem();
+      if (item && 'mediaType' in item) {
+        return item.mediaType === 'tvshow' ? 'tv' : 'movie';
+      }
+      if (item && 'name' in item && !('title' in item)) {
+        return 'tv';
+      }
+      return 'movie';
+    }
+    return tab === 'TV Shows' ? 'tv' : 'movie';
+  });
+
+  readonly isShowingFavoriteHero = computed(() =>
+    this.activeTab() === 'Favorites' && this.favorites().length > 0
+  );
+
+  // Dual-layer A/B backdrop state for smooth preloaded crossfades
+  readonly backdropSlotA = signal<string>('');
+  readonly backdropSlotB = signal<string>('');
+  readonly activeBackdropSlot = signal<'A' | 'B'>('A');
+  readonly hasHeroBackdrop = signal<boolean>(false);
+  readonly displayedHero = signal<{ item: HeroMediaItem; type: 'movie' | 'tv'; isFavorite?: boolean } | null>(null);
+  readonly animateHeroCopy = signal<boolean>(false);
+  readonly isHeroLoading = signal<boolean>(false);
+
+  private readonly backdropImgA = viewChild<ElementRef<HTMLImageElement>>('backdropImgA');
+  private readonly catalogToolbar = viewChild<ElementRef<HTMLElement>>('catalogToolbar');
+  private readonly preloadedBackdrops = new Set<string>();
+  private initialBackdropRevealing = false;
+
+  private moviesSub?: Subscription;
+  private tvShowsSub?: Subscription;
+  private loadedMovieKey = '';
+  private loadedTVShowKey = '';
+
+  // Hero trailer modal state
+  readonly isLoadingTrailer = signal<boolean>(false);
+  readonly showTrailerModal = signal<boolean>(false);
+  readonly trailerEmbedUrl = signal<SafeResourceUrl | null>(null);
+  readonly trailerMedia = signal<{ item: HeroMediaItem; type: 'movie' | 'tv' } | null>(null);
+
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly toastService = inject(ToastService);
+  private readonly authService = inject(AuthService);
+  private readonly trailerKeyCache = new Map<string, string | null>();
+  private backdropLoadSeq = 0;
+  private pendingAuthTab: 'For You' | 'Favorites' | null = null;
+
+  constructor() {
+    effect(() => {
+      const item = this.featuredItem();
+      const type = this.featuredType();
+      const isFavorite = this.isShowingFavoriteHero();
+
+      if (!item) return;
+
+      const currentDisplayed = this.displayedHero();
+      if (
+        currentDisplayed &&
+        currentDisplayed.item.id === item.id &&
+        currentDisplayed.type === type &&
+        Boolean(currentDisplayed.isFavorite) === isFavorite
+      ) {
+        if (this.isHeroLoading()) {
+          // User navigated back to the already-loaded hero while another slide was fetching
+          this.backdropLoadSeq++;
+          this.isHeroLoading.set(false);
+        }
+        return;
+      }
+
+      const nextUrl = item.backdrop_path ? this.getBackdropUrl(item.backdrop_path) : '';
+      this.transitionHero(item, type, nextUrl, isFavorite);
+    });
+
+    // If the SSR-hydrated first backdrop finished downloading before hydration, reveal it smoothly
+    afterNextRender(() => {
+      if (this.hasHeroBackdrop() || !this.backdropSlotA()) return;
+      const img = this.backdropImgA()?.nativeElement;
+      if (img && img.complete && img.naturalWidth > 0) {
+        this.revealInitialBackdrop(img);
+      }
+    });
+
+    // Resume authenticated tabs (For You / Favorites) once client-side Firebase Auth finishes restoring session
+    effect(() => {
+      const authLoading = this.authService.isLoading();
+      this.authService.isAuthenticated(); // track auth changes (e.g. sign-in on For You / Favorites)
+      if (!isPlatformBrowser(this.platformId) || authLoading) return;
+
+      const tab = this.pendingAuthTab || (this.activeTab() === 'For You' || this.activeTab() === 'Favorites' ? this.activeTab() as 'For You' | 'Favorites' : null);
+      if (!tab) return;
+
+      if (tab === 'For You' && this.forYouRecommendations().length === 0 && (this.pendingAuthTab === 'For You' || (this.authService.isAuthenticated() && this.error()))) {
+        this.pendingAuthTab = null;
+        this.loadAiRecommendations(false, false, true, 'For You');
+      } else if (tab === 'Favorites' && this.favorites().length === 0 && (this.pendingAuthTab === 'Favorites' || (this.authService.isAuthenticated() && this.error()))) {
+        this.pendingAuthTab = null;
+        this.loadFavorites();
+      }
+    });
+  }
+
+  /**
+   * Synchronously commits the first hero when data is already available from SSR / TransferState
+   * so client hydration matches server-rendered HTML with zero skeleton overlap or flicker.
+   * Keeps `hasHeroBackdrop` false initially so the high-res backdrop glides in smoothly once decoded.
+   */
+  private syncInitialHeroIfNeeded(): void {
+    if (this.displayedHero()) return;
+    const item = this.featuredItem();
+    if (!item) return;
+    const type = this.featuredType();
+    const url = item.backdrop_path ? this.getBackdropUrl(item.backdrop_path) : '';
+    this.backdropSlotA.set(url);
+    this.activeBackdropSlot.set('A');
+    this.hasHeroBackdrop.set(false);
+    this.animateHeroCopy.set(false);
+    this.displayedHero.set({ item, type });
+  }
+
+  onInitialBackdropLoaded(event: Event): void {
+    if (this.hasHeroBackdrop() || !isPlatformBrowser(this.platformId)) return;
+    const img = event.target as HTMLImageElement | null;
+    if (img) {
+      this.revealInitialBackdrop(img);
+    }
+  }
+
+  private revealInitialBackdrop(img: HTMLImageElement): void {
+    if (this.hasHeroBackdrop() || this.initialBackdropRevealing) return;
+    this.initialBackdropRevealing = true;
+    const seq = this.backdropLoadSeq;
+
+    const show = () => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          this.initialBackdropRevealing = false;
+          const url = this.backdropSlotA();
+          if (seq !== this.backdropLoadSeq || !url) return;
+          this.preloadedBackdrops.add(url);
+          this.hasHeroBackdrop.set(true);
+          this.prewarmFeaturedPool();
+        });
+      });
+    };
+
+    if (typeof img.decode === 'function') {
+      img.decode().then(show, show);
+    } else {
+      show();
+    }
+  }
+
+  private prewarmFeaturedPool(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const pool = this.featuredPool();
+    for (const item of pool) {
+      if (!item.backdrop_path) continue;
+      const url = this.getBackdropUrl(item.backdrop_path);
+      if (!url || this.preloadedBackdrops.has(url)) continue;
+      const img = new Image();
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().then(
+            () => this.preloadedBackdrops.add(url),
+            () => this.preloadedBackdrops.add(url)
+          );
+        } else {
+          this.preloadedBackdrops.add(url);
+        }
+      };
+      img.src = url;
+    }
+  }
+
+  private transitionHero(item: HeroMediaItem, type: 'movie' | 'tv', nextUrl: string, isFavorite: boolean = false): void {
+    const seq = ++this.backdropLoadSeq;
+    this.initialBackdropRevealing = false;
+
+    const commitSwap = () => {
+      if (seq !== this.backdropLoadSeq) return;
+
+      const isFirst = !this.hasHeroBackdrop();
+      const targetSlot: 'A' | 'B' = isFirst
+        ? 'A'
+        : this.activeBackdropSlot() === 'A'
+          ? 'B'
+          : 'A';
+
+      if (targetSlot === 'A') {
+        this.backdropSlotA.set(nextUrl);
+      } else {
+        this.backdropSlotB.set(nextUrl);
+      }
+
+      this.isHeroLoading.set(false);
+      this.animateHeroCopy.set(isPlatformBrowser(this.platformId));
+      this.displayedHero.set({ item, type, isFavorite });
+
+      if (isPlatformBrowser(this.platformId)) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (seq !== this.backdropLoadSeq) return;
+            this.activeBackdropSlot.set(targetSlot);
+            this.hasHeroBackdrop.set(Boolean(nextUrl));
+            this.prewarmFeaturedPool();
+          });
+        });
+      } else {
+        this.activeBackdropSlot.set(targetSlot);
+        this.hasHeroBackdrop.set(false);
+      }
+    };
+
+    if (!isPlatformBrowser(this.platformId) || !nextUrl || this.preloadedBackdrops.has(nextUrl)) {
+      commitSwap();
+      return;
+    }
+
+    // Show ghost shimmer immediately while fetching an uncached high-res backdrop
+    this.isHeroLoading.set(true);
+
+    const img = new Image();
+    img.onload = () => {
+      const done = () => {
+        this.preloadedBackdrops.add(nextUrl);
+        commitSwap();
+      };
+      if (typeof img.decode === 'function') {
+        img.decode().then(done, done);
+      } else {
+        done();
+      }
+    };
+    img.onerror = () => commitSwap();
+    img.src = nextUrl;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.showTrailerModal()) {
+      this.closeTrailerModal();
+    }
+  }
+
+  watchFeaturedTrailer(item: HeroMediaItem, type: 'movie' | 'tv'): void {
+    if (this.isLoadingTrailer()) return;
+
+    const cacheKey = `${type}_${item.id}`;
+    if (this.trailerKeyCache.has(cacheKey)) {
+      const cachedKey = this.trailerKeyCache.get(cacheKey);
+      if (cachedKey) {
+        this.openTrailerModal(cachedKey, item, type);
+      } else {
+        this.toastService.info('No trailer available for this title yet.');
+      }
+      return;
+    }
+
+    this.isLoadingTrailer.set(true);
+    const details$: Observable<MovieDetails | TvShowDetails> = type === 'movie'
+      ? this.mediaService.getMovieDetails(item.id)
+      : this.mediaService.getTVShowDetails(item.id);
+
+    details$.pipe(takeUntil(this.destroy$)).subscribe({
+      next: (details: MovieDetails | TvShowDetails) => {
+        this.isLoadingTrailer.set(false);
+        const key = this.pickBestTrailerKey(details?.videos?.results || []);
+        this.trailerKeyCache.set(cacheKey, key);
+        if (key) {
+          this.openTrailerModal(key, item, type);
+        } else {
+          this.toastService.info('No trailer available for this title yet.');
+        }
+      },
+      error: (err: unknown) => {
+        console.error('Error fetching featured trailer:', err);
+        this.isLoadingTrailer.set(false);
+        this.toastService.error('Could not load trailer right now. Please try again.');
+      }
+    });
+  }
+
+  private pickBestTrailerKey(videos: Video[]): string | null {
+    if (!videos.length) return null;
+    const ytVideos = videos.filter(v => !v.site || v.site.toLowerCase() === 'youtube');
+    const pool = ytVideos.length ? ytVideos : videos;
+    const preferred =
+      pool.find(v => v.type === 'Trailer' && v.official) ||
+      pool.find(v => v.type === 'Trailer') ||
+      pool.find(v => v.type === 'Teaser') ||
+      pool[0];
+    return preferred?.key || null;
+  }
+
+  private openTrailerModal(key: string, item: HeroMediaItem, type: 'movie' | 'tv'): void {
+    const url = `https://www.youtube.com/embed/${key}?autoplay=1`;
+    this.trailerEmbedUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
+    this.trailerMedia.set({ item, type });
+    this.showTrailerModal.set(true);
+    if (this.fireAnalytics) {
+      logEvent(this.fireAnalytics, 'play_featured_trailer', {
+        media_type: type,
+        media_id: item.id,
+        video_key: key
+      });
+    }
+  }
+
+  closeTrailerModal(): void {
+    this.showTrailerModal.set(false);
+    this.trailerEmbedUrl.set(null);
+    this.trailerMedia.set(null);
+  }
+
+  exploreFromTrailerModal(): void {
+    const current = this.trailerMedia();
+    this.closeTrailerModal();
+    if (current) {
+      this.navigateToDetails(current.item, current.type);
+    }
+  }
+
+  getFeaturedTitle(item: HeroMediaItem): string {
+    return 'title' in item ? item.title : item.name;
+  }
+
+  getFeaturedDate(item: HeroMediaItem): string {
+    return 'release_date' in item ? item.release_date : item.first_air_date;
+  }
+
+  getBackdropUrl(path: string | null | undefined): string {
+    if (!path) return '';
+    const normalized = path.startsWith('/') ? path : `/${path}`;
+    return `https://image.tmdb.org/t/p/original${normalized}`;
   }
 
   // Category configurations
@@ -126,11 +536,22 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   mediaService = inject(MediaService);
   private router = inject(Router);
-  loadingMessagesService = inject(LoadingMessagesService);
+  private route = inject(ActivatedRoute);
   historyService = inject(RecommendationHistoryService);
 
 
   ngOnInit(): void {
+    this.route.queryParams
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        const tabParam = params['tab'];
+        if (tabParam && this.novaTabs().includes(tabParam) && tabParam !== this.activeTab()) {
+          this.setActiveTab(tabParam);
+        } else if (!tabParam && !this.isDiscoverTab()) {
+          this.setActiveTab('Movies');
+        }
+      });
+
     this.seoService.updateSeoData({
       title: 'Nova Reel - Your Movie Hub',
       description: 'Discover movies and TV shows, get AI-powered recommendations, and manage your watchlist on Nova Reel.',
@@ -168,6 +589,8 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.seoService.removeJsonLd();
+    this.moviesSub?.unsubscribe();
+    this.tvShowsSub?.unsubscribe();
     // Complete the subject to unsubscribe from all subscriptions
     this.destroy$.next();
     this.destroy$.complete();
@@ -209,7 +632,6 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
     // Set isSearching to true before making the API call
     this.isSearching.set(true);
-    this.loadingMessagesService.startSearchingMessages();
     this.showSearchResults.set(true);
 
     console.log(`Fetching search results from API for: ${cacheKey}`);
@@ -224,13 +646,11 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           this.searchResults.set(results);
           this.showSearchResults.set(true);
           this.isSearching.set(false);
-          this.loadingMessagesService.stopSearchingMessages();
         },
         error: (err) => {
           console.error('Error searching media:', err);
           this.error.set('Failed to search. Please try again later.');
           this.isSearching.set(false);
-          this.loadingMessagesService.stopSearchingMessages();
         }
       });
   }
@@ -261,14 +681,27 @@ export class LandingPageComponent implements OnInit, OnDestroy {
    * @param media - The media item
    * @param type - The type of media ('movie' or 'tv')
    */
-  navigateToDetails(media: Movie | TvShow, type: 'movie' | 'tv'): void {
+  navigateToDetails(media: HeroMediaItem, type: 'movie' | 'tv'): void {
     const routeType = type === 'tv' ? 'tvshow' : type;
     this.router.navigate(['/details', routeType, media.id]);
+  }
+
+  selectFeatured(index: number): void {
+    const len = this.featuredPool().length;
+    if (!len) return;
+    this.featuredIndex.set(((index % len) + len) % len);
+  }
+
+  stepFeatured(delta: -1 | 1): void {
+    const len = this.featuredPool().length;
+    if (len < 2) return;
+    this.featuredIndex.set((this.activeFeaturedIndex() + delta + len) % len);
   }
 
   // Method to handle tab changes
   setActiveTab(tab: string): void {
     this.activeTab.set(tab);
+    this.featuredIndex.set(0);
 
     // If we are currently showing search results, re-run the search with the new tab's type
     if (this.showSearchResults() && this.searchQuery()) {
@@ -304,12 +737,37 @@ export class LandingPageComponent implements OnInit, OnDestroy {
    * @param targetTab - The target tab for which to load recommendations (default: current active tab)
    */
   loadAiRecommendations(forceRefresh: boolean = false, useNaturalLanguage: boolean = true, preserveQuery: boolean = true, targetTab?: string): void {
-    this.isLoading.set(true);
-    this.loadingMessagesService.startLoadingMessages();
-    this.error.set(null);
-
     // Capture the target tab at the start to avoid race conditions
     const tabForRecommendations = targetTab || this.activeTab();
+    const loadingSignal = tabForRecommendations === 'For You' ? this.isLoadingForYou : this.isLoadingSmartRecs;
+
+    // Never invoke authenticated Firebase/AI flows during SSR or before client Auth finishes restoring
+    if (!isPlatformBrowser(this.platformId) || this.authService.isLoading()) {
+      if (tabForRecommendations === 'For You') {
+        this.pendingAuthTab = 'For You';
+        loadingSignal.set(true);
+      }
+      return;
+    }
+
+    // For You: retain cached picks on screen and refresh in the background instead of replacing with a skeleton
+    if (tabForRecommendations === 'For You' && this.forYouRecommendations().length > 0) {
+      this.error.set(null);
+      if (forceRefresh) {
+        this.mediaService.refreshForYouInBackground(this.forYouRecommendations(), 5);
+      }
+      return;
+    }
+
+    if (!this.authService.isAuthenticated()) {
+      loadingSignal.set(false);
+      this.error.set('You must be logged in to get personalized recommendations.');
+      return;
+    }
+
+    let subscribing = true;
+    let emittedSync = false;
+    this.error.set(null);
 
     // Determine which natural language query to use
     let queryToUse: string | undefined = undefined;
@@ -331,6 +789,9 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
+          if (subscribing) {
+            emittedSync = true;
+          }
           // Set the appropriate properties based on the target tab (captured at start)
           if (tabForRecommendations === 'For You') {
             this.forYouRecommendations.set(data.recommendations);
@@ -340,8 +801,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
             this.smartRecommendationReasoning.set(data.reasoning ?? null);
           }
 
-          this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
+          loadingSignal.set(false);
 
           // Save to history if this was a natural language query with results
           if (naturalLanguageQuery && data.recommendations.length > 0) {
@@ -355,10 +815,14 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           } else {
             this.error.set('Failed to load recommendations. Please try again later.');
           }
-          this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
+          loadingSignal.set(false);
         }
       });
+    subscribing = false;
+
+    if (!emittedSync) {
+      loadingSignal.set(true);
+    }
   }
 
   /**
@@ -411,8 +875,19 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   // Method to load favorites from Firestore
   loadFavorites(): void {
-    this.isLoading.set(true);
-    this.loadingMessagesService.startLoadingMessages();
+    // Wait for client-side Firebase Auth restoration instead of calling Firestore during SSR
+    if (!isPlatformBrowser(this.platformId) || this.authService.isLoading()) {
+      this.pendingAuthTab = 'Favorites';
+      if (this.favorites().length === 0) {
+        this.isLoadingFavorites.set(true);
+      }
+      return;
+    }
+
+    // Only show skeleton when there are no cached favorites on screen yet
+    if (this.favorites().length === 0) {
+      this.isLoadingFavorites.set(true);
+    }
     this.error.set(null);
 
     this.mediaService.getFavorites()
@@ -420,41 +895,51 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (data) => {
           this.favorites.set(data);
-          this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
+          this.isLoadingFavorites.set(false);
         },
         error: (err) => {
           console.error('Error loading favorites:', err);
           this.error.set('Failed to load favorites. Please try again later.');
-          this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
+          this.isLoadingFavorites.set(false);
         }
       });
   }
 
   // Method to load movies from the API
   loadMovies(list: string, forceRefresh: boolean = false, page?: number): void {
-    // If changing categories, reset to page 1
+    // If changing categories, reset to page 1 and hero index
     if (list !== this.activeMovieCategory()) {
       this.currentMoviePage.set(1);
+      this.featuredIndex.set(0);
     }
 
     // Use provided page or current page from signal
     const pageToLoad = page || this.currentMoviePage();
+    const targetKey = `${list}_page${pageToLoad}`;
+    const isSameDataset = this.loadedMovieKey === targetKey && this.movies().length > 0;
+    let subscribing = true;
+    let emittedSync = false;
 
-    this.isLoading.set(true);
-    this.loadingMessagesService.startLoadingMessages();
     this.error.set(null);
     this.activeMovieCategory.set(list);
+    this.moviesSub?.unsubscribe();
 
-    this.mediaService.getMovies(list, forceRefresh, pageToLoad)
+    this.moviesSub = this.mediaService.getMovies(list, forceRefresh, pageToLoad)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
-          // Type assertion to ensure we're dealing with Movie[]
+          const isSyncHit = subscribing;
+          if (isSyncHit) {
+            emittedSync = true;
+          }
+          this.loadedMovieKey = targetKey;
           this.movies.set(data as Movie[]);
-          this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
+          this.isLoadingMovies.set(false);
+          this.isRefreshingMovies.set(false);
+
+          if (!this.displayedHero() && (!isPlatformBrowser(this.platformId) || isSyncHit)) {
+            this.syncInitialHeroIfNeeded();
+          }
 
           // If page was provided, update current page signal
           if (page) {
@@ -464,10 +949,19 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         error: (err) => {
           console.error('Error loading movies:', err);
           this.error.set('Failed to load movies. Please try again later.');
-          this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
+          this.isLoadingMovies.set(false);
+          this.isRefreshingMovies.set(false);
         }
       });
+    subscribing = false;
+
+    if (!emittedSync) {
+      if (isSameDataset) {
+        this.isRefreshingMovies.set(true);
+      } else {
+        this.isLoadingMovies.set(true);
+      }
+    }
   }
 
   // Method to refresh movies data
@@ -480,32 +974,46 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   goToMoviePage(page: number): void {
     if (page < 1 || page > this.MAX_PAGES) return;
     this.currentMoviePage.set(page);
+    this.featuredIndex.set(0);
     this.loadMovies(this.activeMovieCategory(), false, page);
+    this.scrollToCatalogToolbar();
   }
 
   // Method to load TV shows from the API
   loadTVShows(list: string, forceRefresh: boolean = false, page?: number): void {
-    // If changing categories, reset to page 1
+    // If changing categories, reset to page 1 and hero index
     if (list !== this.activeTVShowCategory()) {
       this.currentTVShowPage.set(1);
+      this.featuredIndex.set(0);
     }
 
     // Use provided page or current page from signal
     const pageToLoad = page || this.currentTVShowPage();
+    const targetKey = `${list}_page${pageToLoad}`;
+    const isSameDataset = this.loadedTVShowKey === targetKey && this.tvShows().length > 0;
+    let subscribing = true;
+    let emittedSync = false;
 
-    this.isLoading.set(true);
-    this.loadingMessagesService.startLoadingMessages();
     this.error.set(null);
     this.activeTVShowCategory.set(list);
+    this.tvShowsSub?.unsubscribe();
 
-    this.mediaService.getTVShows(list, forceRefresh, pageToLoad)
+    this.tvShowsSub = this.mediaService.getTVShows(list, forceRefresh, pageToLoad)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
-          // Type assertion to ensure we're dealing with TvShow[]
+          const isSyncHit = subscribing;
+          if (isSyncHit) {
+            emittedSync = true;
+          }
+          this.loadedTVShowKey = targetKey;
           this.tvShows.set(data as TvShow[]);
-          this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
+          this.isLoadingTVShows.set(false);
+          this.isRefreshingTVShows.set(false);
+
+          if (!this.displayedHero() && (!isPlatformBrowser(this.platformId) || isSyncHit)) {
+            this.syncInitialHeroIfNeeded();
+          }
 
           // If page was provided, update current page signal
           if (page) {
@@ -515,10 +1023,19 @@ export class LandingPageComponent implements OnInit, OnDestroy {
         error: (err) => {
           console.error('Error loading TV shows:', err);
           this.error.set('Failed to load TV shows. Please try again later.');
-          this.isLoading.set(false);
-          this.loadingMessagesService.stopLoadingMessages();
+          this.isLoadingTVShows.set(false);
+          this.isRefreshingTVShows.set(false);
         }
       });
+    subscribing = false;
+
+    if (!emittedSync) {
+      if (isSameDataset) {
+        this.isRefreshingTVShows.set(true);
+      } else {
+        this.isLoadingTVShows.set(true);
+      }
+    }
   }
 
   // Method to refresh TV shows data
@@ -531,29 +1048,51 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   goToTVShowPage(page: number): void {
     if (page < 1 || page > this.MAX_PAGES) return;
     this.currentTVShowPage.set(page);
+    this.featuredIndex.set(0);
     this.loadTVShows(this.activeTVShowCategory(), false, page);
+    this.scrollToCatalogToolbar();
+  }
+
+  private scrollToCatalogToolbar(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const el = this.catalogToolbar()?.nativeElement;
+    if (!el) return;
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
   }
 
   // Method to handle sharing
-  onShareMedia(event: { item: Movie | TvShow, type: string }): void {
+  onShareMedia(event: { item: HeroMediaItem, type: string }): void {
     const title = 'title' in event.item ? event.item.title : event.item.name;
-    const type = event.type === 'movie' ? 'Movie' : 'TV Show';
+    const isTv = event.type === 'tv' || event.type === 'tvshow';
+    const typeLabel = isTv ? 'TV Show' : 'Movie';
+    const routeType = isTv ? 'tvshow' : 'movie';
+    const shareUrl = `${window.location.origin}/details/${routeType}/${event.item.id}`;
 
-    // Create share data
     const shareData = {
-      title: `Check out this ${type}: ${title}`,
-      text: event.item.overview,
-      url: window.location.href
+      title: `${title} — Nova Reel`,
+      text: `Check out this ${typeLabel}: ${title}`,
+      url: shareUrl
     };
 
-    // Use Web Share API if available
+    const copyLink = () => {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(shareUrl)
+          .then(() => this.toastService.success(`Copied link for "${title}"`))
+          .catch(() => this.toastService.error('Could not copy link to clipboard.'));
+      } else {
+        this.toastService.info(`Share link: ${shareUrl}`);
+      }
+    };
+
     if (navigator.share) {
-      navigator.share(shareData)
-        .then(() => console.log('Shared successfully'))
-        .catch((error) => console.log('Error sharing:', error));
+      navigator.share(shareData).catch((error) => {
+        if (error?.name !== 'AbortError') {
+          copyLink();
+        }
+      });
     } else {
-      // Fallback for browsers that don't support Web Share API
-      alert(`Share: ${shareData.title}\n${shareData.text}\n${shareData.url}`);
+      copyLink();
     }
   }
 

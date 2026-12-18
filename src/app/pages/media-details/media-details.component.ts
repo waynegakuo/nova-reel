@@ -4,12 +4,15 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MediaService } from '../../services/media/media.service';
 import { TriviaService } from '../../services/trivia/trivia.service';
 import { AiReviewChatComponent } from '../../components/ai-review-chat/ai-review-chat.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { MovieDetails, TvShowDetails, ProductionCompany, Network, Crew, Video, PersonDetails } from '../../models/media-details.model';
 import { WatchProvidersResponse } from '../../models/watch-providers.model';
 import { TriviaGameRequest } from '../../models/trivia.model';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import {Subject, takeUntil} from 'rxjs';
+import {Subject, Subscription, takeUntil} from 'rxjs';
 import { AuthService } from '../../services/auth/auth.service';
+import { ToastService } from '../../services/toast/toast.service';
 import { Analytics, logEvent } from '@angular/fire/analytics';
 import { SeoService } from '../../services/seo/seo.service';
 import { environment } from '../../../environments/environment';
@@ -17,7 +20,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-media-details',
   standalone: true,
-  imports: [CommonModule, AiReviewChatComponent],
+  imports: [CommonModule, AiReviewChatComponent, IconComponent, MediaGridSkeletonComponent],
   templateUrl: './media-details.component.html',
   styleUrl: './media-details.component.scss'
 })
@@ -28,6 +31,7 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
   private triviaService = inject(TriviaService);
   private sanitizer = inject(DomSanitizer);
   private authService = inject(AuthService);
+  private toastService = inject(ToastService);
   private analytics = inject(Analytics);
   private seoService = inject(SeoService);
 
@@ -107,16 +111,25 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
     });
   }
 
+  private detailsSub?: Subscription;
+  private providersSub?: Subscription;
+
   loadMediaDetails(): void {
-    this.isLoading.set(true);
+    const isSameLoaded =
+      (this.mediaType() === 'movie' && this.movieDetails()?.id === this.mediaId()) ||
+      (this.mediaType() === 'tvshow' && this.tvShowDetails()?.id === this.mediaId());
+    let emittedSync = false;
+
     this.error.set(null);
     this.isFavorited.set(false); // Reset favorite status
     this.isInWatchlist.set(false); // Reset watchlist status
     this.watchProviders.set(null); // Reset watch providers
+    this.detailsSub?.unsubscribe();
 
     if (this.mediaType() === 'movie') {
-      this.mediaService.getMovieDetails(this.mediaId()).pipe(takeUntil(this.destroy$)).subscribe({
+      this.detailsSub = this.mediaService.getMovieDetails(this.mediaId()).pipe(takeUntil(this.destroy$)).subscribe({
         next: (details) => {
+          emittedSync = true;
           this.movieDetails.set(details);
           this.isLoading.set(false);
           this.updateSeo(details);
@@ -133,8 +146,9 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
         }
       });
     } else {
-      this.mediaService.getTVShowDetails(this.mediaId()).pipe(takeUntil(this.destroy$)).subscribe({
+      this.detailsSub = this.mediaService.getTVShowDetails(this.mediaId()).pipe(takeUntil(this.destroy$)).subscribe({
         next: (details) => {
+          emittedSync = true;
           this.tvShowDetails.set(details);
           this.isLoading.set(false);
           this.updateSeo(details);
@@ -151,11 +165,16 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
         }
       });
     }
+
+    if (!emittedSync && !isSameLoaded) {
+      this.isLoading.set(true);
+    }
   }
 
   loadWatchProviders(): void {
     const type = this.mediaType() === 'movie' ? 'movie' : 'tv';
-    this.mediaService.getWatchProviders(this.mediaId(), type)
+    this.providersSub?.unsubscribe();
+    this.providersSub = this.mediaService.getWatchProviders(this.mediaId(), type)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (providers) => {
@@ -459,12 +478,36 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Shares the current media
+   * Shares the current media via Web Share API or copies link with toast feedback
    */
   shareMedia(): void {
     logEvent(this.analytics, 'share_media_details', { media_type: this.mediaType(), media_id: this.mediaId() });
-    // This would be implemented with the Web Share API in a real app
-    alert('Sharing functionality would be implemented here');
+    const title = this.movieDetails()?.title || this.tvShowDetails()?.name || 'this title';
+    const shareUrl = window.location.href;
+
+    const copyLink = () => {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(shareUrl)
+          .then(() => this.toastService.success('Link copied to clipboard'))
+          .catch(() => this.toastService.error('Could not copy link to clipboard.'));
+      } else {
+        this.toastService.info(`Share link: ${shareUrl}`);
+      }
+    };
+
+    if (navigator.share) {
+      navigator.share({
+        title: `${title} — Nova Reel`,
+        text: `Check out ${title} on Nova Reel`,
+        url: shareUrl
+      }).catch((error) => {
+        if (error?.name !== 'AbortError') {
+          copyLink();
+        }
+      });
+    } else {
+      copyLink();
+    }
   }
 
   /**
@@ -908,6 +951,8 @@ export class MediaDetailsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.seoService.removeJsonLd();
+    this.detailsSub?.unsubscribe();
+    this.providersSub?.unsubscribe();
     // Complete the subject to unsubscribe from all subscriptions
     this.destroy$.next();
     this.destroy$.complete();

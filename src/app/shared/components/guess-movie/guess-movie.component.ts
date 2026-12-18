@@ -2,20 +2,20 @@ import { Component, inject, signal } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { LoadingMessagesService } from '../../../services/loading-messages/loading-messages.service';
 import { MediaService } from '../../../services/media/media.service';
 import { Analytics, logEvent } from '@angular/fire/analytics';
+import { IconComponent } from '../icon/icon.component';
+import { ReelCameraComponent } from '../reel-camera/reel-camera.component';
 
 @Component({
   selector: 'app-guess-movie',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent, ReelCameraComponent],
   templateUrl: './guess-movie.component.html',
   styleUrls: ['./guess-movie.component.scss']
 })
 export class GuessMovieComponent {
   private http = inject(HttpClient);
-  public loadingMessagesService = inject(LoadingMessagesService);
   private mediaService = inject(MediaService);
   private analytics = inject(Analytics);
 

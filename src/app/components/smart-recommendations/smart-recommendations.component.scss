@@ -1,391 +1,226 @@
-@use '../../../styles/variables' as variables;
-@use 'sass:color';
-
-// Smart Recommendations component styles
-
-.recommendations-container {
+.smart-recs-section {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
-.recommendations-placeholder {
-  @include variables.flex-center;
-  flex-direction: column;
-  height: 300px;
-  background-color: rgba(0, 0, 0, 0.05);
-  border-radius: variables.$border-radius-md;
-
-  p {
-    color: variables.$text-secondary-light;
-    font-size: 1.2rem;
-    margin: 0.5rem 0;
-  }
-}
-
-.recommendation-reasoning {
-  background-color: rgba(variables.$primary-color, 0.1);
-  padding: 1.5rem;
-  border-radius: variables.$border-radius-md;
-  margin-bottom: 1rem;
-
-  h3 {
-    color: variables.$primary-color;
-    margin-bottom: 0.5rem;
-    font-size: 1.2rem;
-  }
-
-  p {
-    color: variables.$text-color-light;
-    line-height: 1.5;
-  }
-}
-
-.refresh-recommendations {
+.section-header {
   display: flex;
-  justify-content: center;
-  margin-top: 1.5rem;
-  // Use global .btn .btn-primary classes
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .section-sub {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
 }
 
-.media-grid {
+.composer-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.query-textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 0.85rem 1rem;
+  resize: vertical;
+  line-height: 1.5;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+}
+
+.composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.example-chips {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 1.5rem;
+  gap: 0.45rem;
+  flex: 1;
 }
 
-// Natural Language Input Styles
-.natural-language-input {
-  background-color: rgba(variables.$primary-color, 0.05);
-  padding: 1.5rem;
-  border-radius: variables.$border-radius-md;
-  margin-bottom: 2rem;
-  border: 1px solid rgba(variables.$primary-color, 0.2);
+.chip-btn {
+  background-color: var(--pill-bg);
+  color: var(--pill-text);
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
 
-  h3 {
-    color: variables.$primary-color;
-    margin-bottom: 0.5rem;
-    font-size: 1.3rem;
-    text-align: center;
-  }
-
-  .input-description {
-    color: variables.$text-secondary-light;
-    text-align: center;
-    margin-bottom: 1rem;
-    line-height: 1.5;
-    font-size: 0.95rem;
-  }
-
-  .query-input-container {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .query-input {
-    width: 100%;
-    padding: 1rem;
-    border: 2px solid rgba(variables.$primary-color, 0.3);
-    border-radius: variables.$border-radius-sm;
-    font-family: inherit;
-    font-size: 1rem;
-    line-height: 1.4;
-    resize: vertical;
-    min-height: 80px;
-    background-color: white;
-    transition: border-color 0.3s ease;
-    box-sizing: border-box;
-
-    &:focus {
-      outline: none;
-      border-color: variables.$primary-color;
-      box-shadow: 0 0 0 3px rgba(variables.$primary-color, 0.1);
-    }
-
-    &::placeholder {
-      color: variables.$text-secondary-light;
-    }
-  }
-
-  .query-buttons {
-    display: flex;
-    gap: 0.75rem;
-    justify-content: center;
-    flex-wrap: wrap;
-    // Use global .btn, .btn-primary, .btn-secondary classes
+  &:hover {
+    background-color: var(--pill-hover);
+    color: var(--text-primary);
   }
 }
 
-// History Styles (integrated within Smart Recommendations)
-.history-section {
-  background-color: rgba(variables.$primary-color, 0.03);
-  border: 1px solid rgba(variables.$primary-color, 0.15);
-  border-radius: variables.$border-radius-md;
-  margin: 1.5rem 0;
-  overflow: hidden;
-  transition: all 0.3s ease;
-
-  &.collapsed {
-    background-color: transparent;
-    border-color: transparent;
-
-    .history-toggle-header {
-      background-color: transparent;
-      border-bottom: none;
-      padding: 0 1rem;
-    }
-  }
+.composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
-.history-toggle-header {
-  padding: 1rem;
-  border-bottom: 1px solid rgba(variables.$primary-color, 0.1);
-  background-color: rgba(variables.$primary-color, 0.05);
+.reasoning-note {
+  background-color: var(--bg-surface);
+  border-left: 3px solid var(--accent-primary);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
 }
 
-.history-toggle-btn {
-  // Use global .btn .btn-secondary classes + custom spacing for icons
-  .material-icons {
-    font-size: 1.2rem;
-    transition: all 0.3s ease;
-  }
+.reasoning-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.4rem;
 }
 
-// History container
-.history-container {
+.history-panel {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding: 2rem;
-  animation: slideDown 0.3s ease-out;
-  position: relative;
-  overflow: hidden;
+  gap: 1.25rem;
 }
 
-// Smooth transitions for history views
-.selected-history-view,
-.history-list-view {
-  animation: fadeInSlide 0.4s ease-out;
-  opacity: 1;
-  transform: translateX(0);
-  transition: all 0.4s ease-out;
-}
-
-.history-placeholder {
-  @include variables.flex-center;
-  flex-direction: column;
-  height: 300px;
-  background-color: rgba(0, 0, 0, 0.05);
-  border-radius: variables.$border-radius-md;
-
-  p {
-    color: variables.$text-secondary-light;
-    font-size: 1.2rem;
-    margin: 0.5rem 0;
-  }
-}
-
-.history-header {
-  text-align: center;
-  margin-bottom: 2rem;
+.history-list-header,
+.history-selected-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
 
   h3 {
-    color: variables.$primary-color;
-    margin-bottom: 0.5rem;
-    font-size: 1.5rem;
+    margin: 0 0 0.15rem;
+    font-size: 1.05rem;
   }
 
-  .history-description {
-    color: variables.$text-secondary-light;
-    margin-bottom: 1rem;
-    font-size: 1rem;
+  p,
+  span {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
   }
+}
 
-  // Use global .btn .btn-secondary classes
+.selected-meta {
+  flex: 1;
 }
 
 .history-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  max-width: 800px;
-  margin: 0 auto 2rem auto;
+  gap: 0.5rem;
 }
 
-.history-item {
+.history-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1.5rem;
-  background-color: rgba(variables.$primary-color, 0.05);
-  border: 1px solid rgba(variables.$primary-color, 0.2);
-  border-radius: variables.$border-radius-md;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background-color 150ms ease;
 
   &:hover {
-    background-color: rgba(variables.$primary-color, 0.1);
-    border-color: rgba(variables.$primary-color, 0.4);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(variables.$primary-color, 0.15);
-  }
-
-  .history-item-content {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    flex: 1;
-
-    .query-preview {
-      h4 {
-        margin: 0;
-        color: variables.$text-color-light;
-        font-size: 1.1rem;
-        font-weight: 500;
-        line-height: 1.3;
-      }
-
-      .results-count {
-        margin: 0;
-        color: variables.$text-secondary-light;
-        font-size: 0.9rem;
-      }
-    }
-
-    .history-item-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-
-      .history-date {
-        color: variables.$text-secondary-light;
-        font-size: 0.85rem;
-      }
-
-      .delete-btn {
-        background: none;
-        border: none;
-        color: variables.$text-secondary-light;
-        cursor: pointer;
-        padding: 0.25rem;
-        border-radius: 50%;
-        transition: all 0.3s ease;
-
-        &:hover {
-          background-color: rgba(variables.$secondary-color, 0.1);
-          color: variables.$secondary-color;
-        }
-
-        .material-icons {
-          font-size: 1.2rem;
-        }
-      }
-    }
-  }
-
-  .arrow-icon {
-    color: variables.$primary-color;
-    font-size: 1.5rem;
-    margin-left: 1rem;
+    background-color: var(--bg-surface-2);
   }
 }
 
-.selected-history-header {
+.history-row-main {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 2rem;
+  gap: 0.2rem;
+  min-width: 0;
+}
 
-  .back-button {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    background-color: variables.$secondary-color;
-    color: white;
-    border: none;
-    border-radius: variables.$border-radius-sm;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-    align-self: flex-start;
-    font-size: 0.95rem;
+.history-query {
+  font-size: 0.925rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-    &:hover {
-      background-color: color.adjust(variables.$secondary-color, $lightness: -10%);
-    }
+.history-sub {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
 
-    .material-icons {
-      font-size: 1.2rem;
-    }
-  }
+.history-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
 
-  .selected-query-info {
-    text-align: center;
+.row-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 
-    h3 {
-      color: variables.$primary-color;
-      margin-bottom: 0.5rem;
-      font-size: 1.4rem;
-    }
-
-    .query-text {
-      color: variables.$text-color-light;
-      font-size: 1.1rem;
-      font-style: italic;
-      margin: 0.5rem 0;
-      line-height: 1.4;
-    }
-
-    .query-date {
-      color: variables.$text-secondary-light;
-      font-size: 0.9rem;
-      margin: 0;
-    }
+  &:hover {
+    background-color: var(--accent-danger-tint);
+    color: var(--accent-danger);
   }
 }
 
-// Mobile responsive styles for history
-@include variables.responsive-tablet {
-  .history-item {
-    padding: 1rem;
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 1.5rem 1.15rem;
 
-    .history-item-content {
-      .query-preview h4 {
-        font-size: 1rem;
-      }
-    }
-
-    .arrow-icon {
-      font-size: 1.3rem;
-    }
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 1.15rem 0.85rem;
   }
 
-  .selected-history-header {
-    .back-button {
-      font-size: 0.9rem;
-      padding: 0.6rem 0.8rem;
-    }
+  @media (max-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.75rem;
   }
 }
 
-@include variables.responsive-mobile {
-  .history-item {
-    padding: 0.8rem;
-
-    .history-item-content {
-      .history-item-meta {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
-      }
-    }
-  }
-
-  .selected-history-header .selected-query-info {
-    .query-text {
-      font-size: 1rem;
-    }
-  }
+.refresh-row {
+  display: flex;
+  justify-content: center;
 }

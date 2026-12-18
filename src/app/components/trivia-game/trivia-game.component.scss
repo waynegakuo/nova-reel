@@ -1,265 +1,265 @@
-.trivia-game-container {
-  max-width: 800px;
+.trivia-page {
+  max-width: 820px;
   margin: 0 auto;
-  padding: 2rem;
-  min-height: calc(100vh - 4rem);
+  padding: calc(var(--navbar-height) + 2rem) 1.5rem 3rem;
 
-  // Use global loading and error styles
-
-  // Setup State
-  .setup-container {
-    text-align: center;
-
-    .media-info {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2rem;
-      margin-bottom: 3rem;
-      flex-wrap: wrap;
-
-      .media-poster {
-        width: 200px;
-        height: 300px;
-        object-fit: cover;
-        border-radius: 12px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-      }
-
-      .media-details {
-        text-align: left;
-
-        h2 {
-          margin: 0 0 1rem 0;
-          font-size: 2.5rem;
-          font-weight: 700;
-          color: #212529;
-        }
-
-        .media-type {
-          font-size: 1.2rem;
-          color: #007bff;
-          margin: 0 0 0.5rem 0;
-          font-weight: 600;
-          background-color: white;
-        }
-
-        .genre {
-          color: #6c757d;
-          margin: 0;
-        }
-      }
-    }
-
-    .game-info {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 1.5rem;
-      margin-bottom: 3rem;
-      // Uses global .info-card styles
-    }
-
-    .start-actions {
-      display: flex;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
+  @media (max-width: 768px) {
+    padding: calc(var(--navbar-height) + 1.25rem) 1rem 2.5rem;
   }
-
-  // Playing State
-  .playing-container {
-    .game-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 2rem;
-      padding: 1rem;
-      background: #f8f9fa;
-      border-radius: 12px;
-      flex-wrap: wrap;
-      gap: 1rem;
-
-      // Uses global .progress-container and .timer styles
-    }
-
-    .question-container {
-      .question-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-
-        // Uses global .badge-category and .badge-easy/medium/hard styles
-      }
-
-      .question-text {
-        font-size: 1.5rem;
-        font-weight: 600;
-        line-height: 1.4;
-        margin-bottom: 2rem;
-        color: #212529;
-      }
-
-      .answers-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 1rem;
-        margin-bottom: 2rem;
-        // Uses global .answer-option styles
-      }
-
-      .submit-container {
-        text-align: center;
-      }
-    }
-
-    .score-display {
-      text-align: center;
-      margin-top: 2rem;
-
-      .score-text {
-        font-size: 1.2rem;
-        font-weight: 600;
-        color: #495057;
-        background: #f8f9fa;
-        padding: 0.75rem 1.5rem;
-        border-radius: 25px;
-        display: inline-block;
-      }
-    }
-  }
-
-  // Results State
-  .results-container {
-    text-align: center;
-
-    .results-header {
-      margin-bottom: 2rem;
-
-      h2 {
-        margin-bottom: 1.5rem;
-        font-size: 2.5rem;
-        color: #212529;
-      }
-
-      .final-score {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        margin-bottom: 1rem;
-
-        .score-number {
-          font-size: 4rem;
-          font-weight: 700;
-          color: #007bff;
-        }
-
-        .score-divider {
-          font-size: 3rem;
-          color: #6c757d;
-        }
-
-        .score-total {
-          font-size: 3rem;
-          font-weight: 700;
-          color: #6c757d;
-        }
-      }
-
-      .percentage {
-        font-size: 2rem;
-        font-weight: 700;
-        margin-bottom: 1rem;
-
-        &.text-green-500 { color: #28a745; }
-        &.text-blue-500 { color: #007bff; }
-        &.text-yellow-500 { color: #ffc107; }
-        &.text-red-500 { color: #dc3545; }
-      }
-    }
-
-    .performance-message {
-      font-size: 1.3rem;
-      font-weight: 600;
-      margin-bottom: 3rem;
-
-      &.text-green-500 { color: #28a745; }
-      &.text-blue-500 { color: #007bff; }
-      &.text-yellow-500 { color: #e67e22; }
-      &.text-red-500 { color: #dc3545; }
-    }
-
-    // Uses global .stats-grid, .achievements-section, and .review-section styles
-
-    .results-actions {
-      display: flex;
-      gap: 1rem;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-  }
-
-  // Uses global button styles (.btn, .btn-primary, .btn-secondary, .btn-danger, .btn-large, .btn-small)
 }
 
-// Uses global animations (spin, pulse)
+.setup-card,
+.hud-card,
+.question-card,
+.results-hero {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
 
-// Responsive Design
-@media (max-width: 768px) {
-  .trivia-game-container {
-    padding: 1rem;
+.setup-card {
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
 
-    .setup-container .media-info {
-      flex-direction: column;
-      text-align: center;
+.setup-media {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
 
-      .media-details {
-        text-align: center;
+.setup-poster {
+  width: 140px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
 
-        h2 {
-          font-size: 2rem;
-        }
-      }
-    }
+.setup-details {
+  flex: 1;
+  min-width: 220px;
 
-    .playing-container {
-      .game-header {
-        flex-direction: column;
-        align-items: stretch;
-        text-align: center;
-      }
+  h1 {
+    margin: 0.65rem 0 0.3rem;
+    font-size: 1.85rem;
+  }
 
-      .question-container .question-text {
-        font-size: 1.2rem;
-      }
+  .setup-genre {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+}
 
-      .answers-grid .answer-option {
-        padding: 1rem;
+.setup-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem;
 
-        .answer-text {
-          font-size: 1rem;
-        }
-      }
-    }
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+  }
+}
 
-    .results-container {
-      .results-header .final-score {
-        .score-number, .score-total {
-          font-size: 3rem;
-        }
+.setup-actions,
+.results-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
 
-        .score-divider {
-          font-size: 2.5rem;
-        }
-      }
+.arena-stack,
+.results-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
 
-      .percentage {
-        font-size: 1.5rem;
-      }
+.hud-card {
+  padding: 0.95rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.hud-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 1;
+  min-width: 220px;
+}
+
+.hud-poster {
+  width: 38px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.hud-progress-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.hud-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+
+  .hud-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .hud-count {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+}
+
+.progress-track {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface-2);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: var(--accent-primary);
+  transition: width 220ms ease;
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 34px;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.question-card {
+  padding: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+
+  @media (max-width: 600px) {
+    padding: 1.25rem;
+  }
+}
+
+.question-meta {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.question-text {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.38;
+  font-weight: 600;
+}
+
+.answers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.answer-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-inset);
+  color: var(--text-primary);
+  text-align: left;
+  font-size: 0.925rem;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background-color: var(--bg-surface-2);
+  }
+
+  &.selected {
+    border-color: var(--accent-primary);
+    background-color: var(--accent-primary-tint);
+
+    .answer-key {
+      background-color: var(--accent-primary);
+      color: #ffffff;
     }
   }
+
+  &.correct {
+    border-color: var(--accent-success);
+    background-color: var(--accent-success-tint);
+
+    .answer-key {
+      background-color: var(--accent-success);
+      color: #ffffff;
+    }
+  }
+
+  &.incorrect {
+    border-color: var(--accent-danger);
+    background-color: var(--accent-danger-tint);
+
+    .answer-key {
+      background-color: var(--accent-danger);
+      color: #ffffff;
+    }
+  }
+}
+
+.answer-key {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface-2);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.question-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
 }

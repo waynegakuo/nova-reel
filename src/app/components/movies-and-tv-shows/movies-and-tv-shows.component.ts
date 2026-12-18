@@ -1,6 +1,7 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, inject } from '@angular/core';
 
 import { MediaGridComponent } from '../../shared/components/media-grid/media-grid.component';
+import { MediaGridSkeletonComponent } from '../../shared/components/skeleton/media-grid-skeleton.component';
 import { PaginationControlsComponent } from '../../shared/components/pagination-controls/pagination-controls.component';
 import { CategorySelectorComponent, CategoryItem } from '../../shared/components/category-selector/category-selector.component';
 import { Movie, TvShow } from '../../models/media.model';
@@ -10,17 +11,19 @@ import { Analytics, logEvent } from '@angular/fire/analytics';
   selector: 'app-movies-and-tv-shows',
   imports: [
     MediaGridComponent,
+    MediaGridSkeletonComponent,
     PaginationControlsComponent,
     CategorySelectorComponent
 ],
   templateUrl: './movies-and-tv-shows.component.html',
   styleUrl: './movies-and-tv-shows.component.scss'
 })
-export class MoviesAndTvShowsComponent {
+export class MoviesAndTvShowsComponent implements OnChanges {
   @Input() activeTab!: string;
   @Input() movies: Movie[] = [];
   @Input() tvShows: TvShow[] = [];
   @Input() isLoading: boolean = false;
+  @Input() isRefreshing: boolean = false;
   @Input() error: string | null = null;
   @Input() movieCategories: CategoryItem[] = [];
   @Input() tvShowCategories: CategoryItem[] = [];
@@ -37,6 +40,21 @@ export class MoviesAndTvShowsComponent {
   @Output() shareMedia = new EventEmitter<any>();
 
   private analytics = inject(Analytics);
+  private previousSignature = '';
+  swapVersion = 0;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['movies'] || changes['tvShows'] || changes['activeTab']) {
+      const activeList = this.activeTab === 'TV Shows' ? this.tvShows : this.movies;
+      if (activeList && activeList.length > 0) {
+        const signature = `${this.activeTab}:${activeList.slice(0, 5).map(i => i.id).join(',')}:${activeList.length}`;
+        if (this.previousSignature && this.previousSignature !== signature) {
+          this.swapVersion++;
+        }
+        this.previousSignature = signature;
+      }
+    }
+  }
 
   onMovieCategoryChange(category: string): void {
     this.loadMovies.emit(category);

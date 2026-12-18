@@ -1,8 +1,10 @@
-<div class="category-selector">
+<div class="category-selector" role="group" aria-label="Category filter">
   @for (category of categories; track category.value) {
     <button
+      type="button"
       (click)="onCategoryClick(category)"
       class="btn-category"
+      [attr.aria-pressed]="activeCategory === category.value"
       [class.active]="activeCategory === category.value">
       {{ category.label }}
     </button>

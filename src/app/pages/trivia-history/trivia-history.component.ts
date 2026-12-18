@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TriviaService } from '../../services/trivia/trivia.service';
 import { AuthService } from '../../services/auth/auth.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import { TriviaGameSession, TriviaAnswer, TriviaQuestion } from '../../models/trivia.model';
 
 @Component({
   selector: 'app-trivia-history',
-  imports: [CommonModule],
+  standalone: true,
+  imports: [CommonModule, IconComponent],
   templateUrl: './trivia-history.component.html',
   styleUrl: './trivia-history.component.scss'
 })

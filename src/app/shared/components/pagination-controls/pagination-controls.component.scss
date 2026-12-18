@@ -1,9 +1,8 @@
-@use '../../../../styles/variables' as variables;
-
 .pagination-controls {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin: 2rem 0;
+  gap: 0.25rem;
+  margin: 2.25rem 0 1rem;
   flex-wrap: wrap;
 }
