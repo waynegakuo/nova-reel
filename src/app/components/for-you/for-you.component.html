@@ -11,9 +11,18 @@
         </button>
       }
       @if (forYouRecommendations.length > 0 && !isLoading) {
-        <button type="button" class="btn btn-secondary btn-small" (click)="onRefreshRecommendations()">
-          <app-icon name="refresh-cw" [size]="14"></app-icon>
-          Refresh
+        <button
+          type="button"
+          class="btn btn-secondary btn-small"
+          [disabled]="isBackgroundRefreshing"
+          (click)="onRefreshRecommendations()">
+          @if (isBackgroundRefreshing) {
+            <app-reel-camera [size]="17" mode="loading"></app-reel-camera>
+            <span>Refreshing…</span>
+          } @else {
+            <app-icon name="refresh-cw" [size]="14"></app-icon>
+            <span>Refresh</span>
+          }
         </button>
       }
     </div>

@@ -32,18 +32,41 @@ export class ForYouComponent implements OnInit, OnDestroy {
 
   showNewRecommendationsButton = false;
   newRecommendationsCount = 0;
+  isBackgroundRefreshing = false;
 
   ngOnInit(): void {
+    // Restore any pending background picks discovered while away from this tab
+    const pending = this.mediaService.getPendingNewRecommendations();
+    if (pending.length > 0 && this.forYouRecommendations.length > 0) {
+      const uniqueCount = pending.filter(
+        newRec => !this.forYouRecommendations.some(cur => cur.tmdbId === newRec.tmdbId)
+      ).length;
+      if (uniqueCount > 0) {
+        this.newRecommendationsCount = uniqueCount;
+        this.showNewRecommendationsButton = true;
+      }
+    }
+
     this.mediaService.newRecommendationsAvailable
       .pipe(takeUntil(this.destroy$))
       .subscribe(newRecommendations => {
         this.newRecommendationsCount = newRecommendations.length;
         this.showNewRecommendationsButton = true;
       });
+
+    this.mediaService.isRefreshingForYou
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(refreshing => {
+        this.isBackgroundRefreshing = refreshing;
+      });
   }
 
   onRefreshRecommendations(): void {
-    this.loadAiRecommendations.emit(true);
+    if (this.forYouRecommendations.length > 0) {
+      this.mediaService.refreshForYouInBackground(this.forYouRecommendations, 5);
+    } else {
+      this.loadAiRecommendations.emit(true);
+    }
     logEvent(this.analytics, 'refresh_for_you_recommendations');
   }
 

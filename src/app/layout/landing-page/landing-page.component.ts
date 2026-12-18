@@ -720,7 +720,17 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     const tabForRecommendations = targetTab || this.activeTab();
     const loadingSignal = tabForRecommendations === 'For You' ? this.isLoadingForYou : this.isLoadingSmartRecs;
 
-    loadingSignal.set(true);
+    // For You: retain cached picks on screen and refresh in the background instead of replacing with a skeleton
+    if (tabForRecommendations === 'For You' && this.forYouRecommendations().length > 0) {
+      this.error.set(null);
+      if (forceRefresh) {
+        this.mediaService.refreshForYouInBackground(this.forYouRecommendations(), 5);
+      }
+      return;
+    }
+
+    let subscribing = true;
+    let emittedSync = false;
     this.error.set(null);
 
     // Determine which natural language query to use
@@ -743,6 +753,9 @@ export class LandingPageComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
+          if (subscribing) {
+            emittedSync = true;
+          }
           // Set the appropriate properties based on the target tab (captured at start)
           if (tabForRecommendations === 'For You') {
             this.forYouRecommendations.set(data.recommendations);
@@ -769,6 +782,11 @@ export class LandingPageComponent implements OnInit, OnDestroy {
           loadingSignal.set(false);
         }
       });
+    subscribing = false;
+
+    if (!emittedSync) {
+      loadingSignal.set(true);
+    }
   }
 
   /**

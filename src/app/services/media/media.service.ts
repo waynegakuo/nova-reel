@@ -50,6 +50,7 @@ export class MediaService {
 
   // New recommendations notification system
   private newRecommendationsAvailable$ = new Subject<AiRecommendation[]>();
+  private isRefreshingForYou$ = new BehaviorSubject<boolean>(false);
   private pendingNewRecommendations: AiRecommendation[] = [];
   private pendingNewReasoning: string = '';
 
@@ -930,6 +931,24 @@ export class MediaService {
   }
 
   /**
+   * Observable indicating whether For You recommendations are currently refreshing in the background
+   */
+  get isRefreshingForYou(): Observable<boolean> {
+    return this.isRefreshingForYou$.asObservable();
+  }
+
+  /**
+   * Refreshes For You recommendations in the background while keeping cached picks visible on screen
+   */
+  refreshForYouInBackground(currentRecommendations: AiRecommendation[], count: number = 5): void {
+    const userId = this.authService.getUserId();
+    if (!userId || this.isRefreshingForYou$.value) {
+      return;
+    }
+    this.fetchBackgroundRecommendations(userId, currentRecommendations, count, true);
+  }
+
+  /**
    * Gets pending new recommendations
    */
   getPendingNewRecommendations(): AiRecommendation[] {
@@ -989,9 +1008,19 @@ export class MediaService {
    * @param userId - User ID
    * @param currentRecommendations - Current recommendations displayed in UI
    * @param count - Number of recommendations to fetch
+   * @param notifyIfUnchanged - Show toast feedback when user manually triggers refresh and picks are unchanged
    */
-  private fetchBackgroundRecommendations(userId: string, currentRecommendations: AiRecommendation[], count: number = 5): void {
-    console.log('Fetching background recommendations for new updates...');
+  private fetchBackgroundRecommendations(
+    userId: string,
+    currentRecommendations: AiRecommendation[],
+    count: number = 5,
+    notifyIfUnchanged: boolean = false
+  ): void {
+    if (this.isRefreshingForYou$.value) {
+      return;
+    }
+
+    this.isRefreshingForYou$.next(true);
 
     this.getAiRecommendationsData(count)
       .then((response) => {
@@ -999,7 +1028,6 @@ export class MediaService {
         const uniqueRecommendations = this.findUniqueRecommendations(currentRecommendations, response.recommendations);
 
         if (uniqueRecommendations.length > 0) {
-          console.log(`Found ${uniqueRecommendations.length} new unique recommendations`);
           // Store pending recommendations and reasoning
           this.pendingNewRecommendations = response.recommendations;
           this.pendingNewReasoning = response.reasoning || '';
@@ -1007,13 +1035,19 @@ export class MediaService {
           this.newRecommendationsAvailable$.next(uniqueRecommendations);
           // Update Firestore cache with latest recommendations
           this.saveForYouRecommendationsToFirestore(userId, response);
-        } else {
-          console.log('No new unique recommendations found');
+          this.aiRecommendationsCache = null;
+        } else if (notifyIfUnchanged) {
+          this.toastService.info('Your For You picks are already up to date.');
         }
       })
       .catch(error => {
         console.error('Error fetching background recommendations:', error);
-        // Silently fail for background operations
+        if (notifyIfUnchanged) {
+          this.toastService.error('Could not refresh recommendations right now.');
+        }
+      })
+      .finally(() => {
+        this.isRefreshingForYou$.next(false);
       });
   }
 
