@@ -106,6 +106,39 @@
             </div>
           </div>
         }
+
+        @if (featuredPool().length > 1) {
+          <div class="hero-pager" role="group" aria-label="Featured spotlight titles">
+            <button
+              type="button"
+              class="hero-pager-nav"
+              (click)="stepFeatured(-1)"
+              aria-label="Previous featured title"
+              title="Previous">
+              <app-icon name="chevron-left" [size]="15"></app-icon>
+            </button>
+            <div class="hero-pager-dots">
+              @for (item of featuredPool(); track item.id; let idx = $index) {
+                <button
+                  type="button"
+                  class="hero-pager-dot"
+                  [class.active]="activeFeaturedIndex() === idx"
+                  [attr.aria-label]="'Show featured title ' + (idx + 1) + ' of ' + featuredPool().length + ': ' + getFeaturedTitle(item)"
+                  [attr.aria-current]="activeFeaturedIndex() === idx ? 'true' : null"
+                  (click)="selectFeatured(idx)">
+                </button>
+              }
+            </div>
+            <button
+              type="button"
+              class="hero-pager-nav"
+              (click)="stepFeatured(1)"
+              aria-label="Next featured title"
+              title="Next">
+              <app-icon name="chevron-right" [size]="15"></app-icon>
+            </button>
+          </div>
+        }
       </div>
     </div>
   }

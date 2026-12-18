@@ -1747,6 +1747,74 @@ select {
 }
 
 // =============================================================================
+// Hero Spotlight Minimal Pager Controls
+// =============================================================================
+
+.hero-pager {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(15, 15, 16, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hero-pager-nav {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background-color: transparent;
+  color: rgba(245, 245, 247, 0.78);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 150ms ease, color 150ms ease;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+}
+
+.hero-pager-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.2rem;
+}
+
+.hero-pager-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 255, 255, 0.36);
+  cursor: pointer;
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.68);
+  }
+
+  &.active {
+    width: 22px;
+    background-color: #ffffff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-pager-dot {
+    transition: none;
+  }
+}
+
+// =============================================================================
 // Keyframes
 // =============================================================================
 

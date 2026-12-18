@@ -139,22 +139,32 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     return tab === 'Movies' || tab === 'TV Shows' || tab === 'Favorites';
   });
 
-  readonly featuredItem = computed<HeroMediaItem | null>(() => {
+  readonly featuredIndex = signal<number>(0);
+
+  readonly featuredPool = computed<HeroMediaItem[]>(() => {
     const tab = this.activeTab();
+    let source: HeroMediaItem[];
     if (tab === 'Favorites') {
       const favs = this.favorites();
-      if (favs.length > 0) {
-        return favs.find(item => !!item.backdrop_path) ?? favs[0];
-      }
-      // Fall back cleanly to movies hero when favorites list is empty so hero & navbar contrast stay intact
-      const fallback = this.movies();
-      if (!fallback.length) return null;
-      return fallback.find(item => !!item.backdrop_path) ?? fallback[0];
+      source = favs.length > 0 ? favs : this.movies();
+    } else {
+      source = tab === 'TV Shows' ? this.tvShows() : this.movies();
     }
+    if (!source.length) return [];
+    const withBackdrop = source.filter(item => !!item.backdrop_path);
+    return (withBackdrop.length ? withBackdrop : source).slice(0, 5);
+  });
 
-    const list: (Movie | TvShow)[] = tab === 'TV Shows' ? this.tvShows() : this.movies();
-    if (!list.length) return null;
-    return list.find(item => !!item.backdrop_path) ?? list[0];
+  readonly activeFeaturedIndex = computed(() => {
+    const len = this.featuredPool().length;
+    if (!len) return 0;
+    return ((this.featuredIndex() % len) + len) % len;
+  });
+
+  readonly featuredItem = computed<HeroMediaItem | null>(() => {
+    const pool = this.featuredPool();
+    if (!pool.length) return null;
+    return pool[this.activeFeaturedIndex()] ?? pool[0];
   });
 
   readonly featuredType = computed<'movie' | 'tv'>(() => {
@@ -613,9 +623,22 @@ export class LandingPageComponent implements OnInit, OnDestroy {
     this.router.navigate(['/details', routeType, media.id]);
   }
 
+  selectFeatured(index: number): void {
+    const len = this.featuredPool().length;
+    if (!len) return;
+    this.featuredIndex.set(((index % len) + len) % len);
+  }
+
+  stepFeatured(delta: -1 | 1): void {
+    const len = this.featuredPool().length;
+    if (len < 2) return;
+    this.featuredIndex.set((this.activeFeaturedIndex() + delta + len) % len);
+  }
+
   // Method to handle tab changes
   setActiveTab(tab: string): void {
     this.activeTab.set(tab);
+    this.featuredIndex.set(0);
 
     // If we are currently showing search results, re-run the search with the new tab's type
     if (this.showSearchResults() && this.searchQuery()) {
@@ -779,9 +802,10 @@ export class LandingPageComponent implements OnInit, OnDestroy {
 
   // Method to load movies from the API
   loadMovies(list: string, forceRefresh: boolean = false, page?: number): void {
-    // If changing categories, reset to page 1
+    // If changing categories, reset to page 1 and hero index
     if (list !== this.activeMovieCategory()) {
       this.currentMoviePage.set(1);
+      this.featuredIndex.set(0);
     }
 
     // Use provided page or current page from signal
@@ -845,15 +869,17 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   goToMoviePage(page: number): void {
     if (page < 1 || page > this.MAX_PAGES) return;
     this.currentMoviePage.set(page);
+    this.featuredIndex.set(0);
     this.loadMovies(this.activeMovieCategory(), false, page);
     this.scrollToCatalogToolbar();
   }
 
   // Method to load TV shows from the API
   loadTVShows(list: string, forceRefresh: boolean = false, page?: number): void {
-    // If changing categories, reset to page 1
+    // If changing categories, reset to page 1 and hero index
     if (list !== this.activeTVShowCategory()) {
       this.currentTVShowPage.set(1);
+      this.featuredIndex.set(0);
     }
 
     // Use provided page or current page from signal
@@ -917,6 +943,7 @@ export class LandingPageComponent implements OnInit, OnDestroy {
   goToTVShowPage(page: number): void {
     if (page < 1 || page > this.MAX_PAGES) return;
     this.currentTVShowPage.set(page);
+    this.featuredIndex.set(0);
     this.loadTVShows(this.activeTVShowCategory(), false, page);
     this.scrollToCatalogToolbar();
   }

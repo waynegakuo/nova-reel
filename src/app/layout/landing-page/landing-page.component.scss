@@ -65,6 +65,11 @@
   position: relative;
   z-index: 3;
   width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
   padding-top: calc(var(--navbar-height) + 3.5rem);
   padding-bottom: 4.5rem;
   pointer-events: none;
